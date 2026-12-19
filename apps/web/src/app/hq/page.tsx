@@ -1,561 +1,205 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
-import { PortalShell } from "../../components/portal/PortalShell";
-import styles from "../../components/portal/portal.module.css";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { PortalShell } from "@/components/portal/PortalShell";
+import styles from "@/components/portal/portal.module.css";
+import { HqOverviewTab } from "@/components/portal/hq/HqOverviewTab";
+import { HqCoursesTab, type HqCourseRow } from "@/components/portal/hq/HqCoursesTab";
+import { HqBranchesTab, type HqBranchRow } from "@/components/portal/hq/HqBranchesTab";
+import { HqAuditTab, type HqAuditRow } from "@/components/portal/hq/HqAuditTab";
 
-interface Branch {
-  id: string;
-  code: string;
-  name: string;
-  active: boolean;
-  admission_enabled: boolean;
-  created_at: string;
-}
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
 
-interface Course {
-  id: string;
-  slug: string;
-  title: string;
-  published: boolean;
-  created_at: string;
-}
+type HqRole =
+  | "hq_admin"
+  | "hq_academic"
+  | "hq_credentials"
+  | "hq_workforce"
+  | "hq_cms"
+  | "hq_auditor";
 
-interface AuditEvent {
-  id: string;
-  actor: string;
-  action: string;
-  target: string;
-  at_time: string;
-}
+const HQ_ROLE_TABS: Record<HqRole, Array<{ id: string; label: string }>> = {
+  hq_admin: [
+    { id: "overview", label: "Overview" },
+    { id: "branches", label: "Branches & Students" },
+    { id: "courses", label: "Courses & Curriculum" },
+    { id: "workforce", label: "Workforce & RBAC" },
+    { id: "credentials", label: "Credentials" },
+    { id: "cms", label: "CMS" },
+    { id: "audit", label: "Audit Log" },
+  ],
+  hq_academic: [
+    { id: "overview", label: "Overview" },
+    { id: "courses", label: "Courses & Curriculum" },
+    { id: "branches", label: "Branches & Students" },
+  ],
+  hq_credentials: [
+    { id: "overview", label: "Overview" },
+    { id: "credentials", label: "Credentials" },
+  ],
+  hq_workforce: [
+    { id: "overview", label: "Overview" },
+    { id: "workforce", label: "Workforce & RBAC" },
+  ],
+  hq_cms: [
+    { id: "overview", label: "Overview" },
+    { id: "cms", label: "CMS" },
+  ],
+  hq_auditor: [
+    { id: "overview", label: "Overview" },
+    { id: "audit", label: "Audit Log" },
+  ],
+};
 
-interface HqDashboardData {
-  branches: Branch[];
-  courses: Course[];
-  recentAuditEvents: AuditEvent[];
-}
-
-const NAV_ITEMS = [
-  { label: "Overview", href: "/hq", active: true },
-  { label: "Course Publishing", href: "/hq#publishing" },
-  { label: "Branches", href: "/hq#branches" },
-  { label: "Partner Applications", href: "/hq#partners", badge: "3" },
-  { label: "Staff & RBAC", href: "/hq#rbac" },
-  { label: "Audit Events", href: "/hq#audit" },
-  { label: "CMS Revisions", href: "/hq#cms" },
-];
-
-export default function HeadOfficePortalPage() {
-  const [dashboard, setDashboard] = useState<HqDashboardData | null>(null);
+export default function HqPortalPage() {
+  const [role, setRole] = useState<HqRole>("hq_admin");
+  const [activeTab, setActiveTab] = useState("overview");
   const [authRequired, setAuthRequired] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  const [slug, setSlug] = useState("");
-  const [title, setTitle] = useState("");
-  const [published, setPublished] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [formSuccess, setFormSuccess] = useState<string | null>(null);
-
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+  const [apiOffline, setApiOffline] = useState(false);
+  const [courses, setCourses] = useState<HqCourseRow[]>([]);
+  const [branches, setBranches] = useState<HqBranchRow[]>([]);
+  const [auditEvents, setAuditEvents] = useState<HqAuditRow[]>([]);
 
   const loadDashboard = useCallback(async () => {
     try {
-      const res = await fetch(`${apiBase}/api/v1/hq/dashboard`, {
+      const res = await fetch(`${API_BASE}/api/v1/hq/dashboard`, {
         credentials: "include",
       });
-      if (res.status === 401) {
+      setApiOffline(false);
+      if (res.status === 401 || res.status === 403) {
         setAuthRequired(true);
         return;
       }
       if (res.ok) {
-        const data = (await res.json()) as HqDashboardData;
-        setDashboard(data);
+        const data = await res.json();
         setAuthRequired(false);
+        setCourses(data.courses ?? []);
+        setBranches(data.branches ?? []);
+        setAuditEvents(data.recentAuditEvents ?? []);
       }
     } catch {
-      // Keep fallback UI on network error
-    } finally {
-      setLoading(false);
+      setApiOffline(true);
     }
-  }, [apiBase]);
+  }, []);
 
   useEffect(() => {
-    void loadDashboard();
+    loadDashboard();
   }, [loadDashboard]);
 
-  async function handleCreateCourse(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setFormError(null);
-    setFormSuccess(null);
-    setSubmitting(true);
+  const visibleTabs = HQ_ROLE_TABS[role];
+  const currentTab = visibleTabs.some((t) => t.id === activeTab)
+    ? activeTab
+    : "overview";
 
-    try {
-      const res = await fetch(`${apiBase}/api/v1/hq/courses`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          slug: slug.trim(),
-          title: title.trim(),
-          published,
-        }),
-      });
-
-      if (res.status === 201) {
-        setSlug("");
-        setTitle("");
-        setPublished(false);
-        setFormSuccess("Course created successfully.");
-        await loadDashboard();
-        return;
-      }
-
-      if (res.status === 409) {
-        const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        setFormError(data?.error ?? "Course slug already exists.");
-        return;
-      }
-
-      const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setFormError(data?.error ?? `Failed to create course (${res.status}).`);
-    } catch {
-      setFormError("Network error while creating course.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  const branches = dashboard?.branches ?? [];
-  const courses = dashboard?.courses ?? [];
-  const recentAuditEvents = dashboard?.recentAuditEvents ?? [];
-  const publishedCount = courses.filter((c) => c.published).length;
-  const activeBranchesCount = branches.filter((b) => b.active).length;
+  const rightRail = (
+    <>
+      <section className={styles.card}>
+        <h3>HQ Role Perspective</h3>
+        <select
+          aria-label="HQ Role Perspective"
+          className={styles.input}
+          value={role}
+          onChange={(e) => {
+            setRole(e.target.value as HqRole);
+            setActiveTab("overview");
+          }}
+        >
+          <option value="hq_admin">HQ Admin (Overview)</option>
+          <option value="hq_academic">HQ Academic</option>
+          <option value="hq_credentials">HQ Credentials</option>
+          <option value="hq_workforce">HQ Workforce</option>
+          <option value="hq_cms">HQ CMS</option>
+          <option value="hq_auditor">HQ Auditor</option>
+        </select>
+      </section>
+      <section className={styles.card}>
+        <h3>Governance</h3>
+        <p className={styles.muted}>
+          No universal access by default. Changes to grants, credentials, and
+          curriculum require separation of duties.
+        </p>
+      </section>
+    </>
+  );
 
   return (
     <PortalShell
       role="hq"
-      title="Head Office (HQ) Portal"
-      subtitle="Course & edition publishing, partner applications, staff RBAC, audit events & CMS revisions"
-      navItems={NAV_ITEMS}
+      title="Head Office Portal"
+      subtitle={`Central Governance · ${role.replace("_", " ")}`}
+      navItems={visibleTabs.map((t) => ({
+        label: t.label,
+        href: `#${t.id}`,
+        active: currentTab === t.id,
+      }))}
+      mobileBarItems={visibleTabs.slice(0, 4).map((t) => ({
+        label: t.label.split(" ")[0],
+        href: `#${t.id}`,
+        active: currentTab === t.id,
+      }))}
+      onNavSelect={(href) => setActiveTab(href.replace(/^#/, ""))}
+      rightRail={rightRail}
     >
+      {apiOffline && (
+        <div className={styles.card} style={{ marginBottom: "1rem" }}>
+          <strong>API server offline</strong> — Start <code>npm run dev:api</code> to load live data.
+        </div>
+      )}
+
       {authRequired && (
-        <div className={styles.card}>
-          <p style={{ margin: 0, fontWeight: 600 }}>
-            Sign in to load live data
-          </p>
+        <div className={styles.card} style={{ marginBottom: "1rem" }}>
+          <strong>Sign in with an HQ account</strong> —{" "}
+          <Link href="/login">Go to Sign in</Link>
         </div>
       )}
-      {!loading && dashboard && (
-        <div className={styles.card}>
-          <p style={{ margin: 0, fontWeight: 600 }}>
-            Live HQ dashboard connected
-          </p>
-        </div>
+
+      {currentTab === "overview" && (
+        <HqOverviewTab
+          coursesCount={courses.length}
+          branchesCount={branches.length}
+          auditCount={auditEvents.length}
+          onNavigate={setActiveTab}
+        />
       )}
-      <section className={styles.kpiGrid}>
-        <div className={styles.card}>
-          <div className={styles.kpiLabel}>Published Courses</div>
-          <div className={styles.kpiValue}>
-            {dashboard ? publishedCount : "14"}
-          </div>
-          <div className={styles.kpiHint}>
-            {dashboard
-              ? `${courses.length} total courses`
-              : "Across 6 active branches"}
-          </div>
-        </div>
-        <div className={styles.card}>
-          <div className={styles.kpiLabel}>Active Branches</div>
-          <div className={styles.kpiValue}>
-            {dashboard ? activeBranchesCount : "6"}
-          </div>
-          <div className={styles.kpiHint}>
-            {dashboard
-              ? `${branches.length} total branches`
-              : "Pending HQ compliance review"}
-          </div>
-        </div>
-        <div className={styles.card}>
-          <div className={styles.kpiLabel}>Active Staff &amp; Roles</div>
-          <div className={styles.kpiValue}>48</div>
-          <div className={styles.kpiHint}>5 RBAC role tiers enforced</div>
-        </div>
-        <div className={styles.card}>
-          <div className={styles.kpiLabel}>Audit Events</div>
-          <div className={styles.kpiValue}>
-            {dashboard ? recentAuditEvents.length : "129"}
-          </div>
-          <div className={styles.kpiHint}>
-            {dashboard ? "Recent HQ activity" : "0 critical policy alerts"}
-          </div>
-        </div>
-      </section>
 
-      <section id="publishing" className={styles.card}>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Course &amp; Edition Publishing</h2>
-        </div>
+      {currentTab === "branches" && <HqBranchesTab branches={branches} />}
 
-        <form
-          onSubmit={handleCreateCourse}
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: "0.75rem",
-            alignItems: "end",
-            marginBottom: "1rem",
-            padding: "0.75rem",
-            borderRadius: "8px",
-            border: "1px solid rgba(15, 23, 42, 0.1)",
-          }}
-        >
-          <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.875rem" }}>
-            <span>Course Slug</span>
-            <input
-              type="text"
-              required
-              pattern="[a-z0-9-]{2,120}"
-              placeholder="e.g. full-stack-web"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              style={{
-                padding: "0.5rem 0.625rem",
-                borderRadius: "6px",
-                border: "1px solid rgba(15, 23, 42, 0.2)",
-              }}
-            />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.875rem" }}>
-            <span>Course Title</span>
-            <input
-              type="text"
-              required
-              minLength={2}
-              maxLength={200}
-              placeholder="e.g. Full-Stack Web Development"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              style={{
-                padding: "0.5rem 0.625rem",
-                borderRadius: "6px",
-                border: "1px solid rgba(15, 23, 42, 0.2)",
-              }}
-            />
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem", paddingBottom: "0.5rem" }}>
-            <input
-              type="checkbox"
-              checked={published}
-              onChange={(e) => setPublished(e.target.checked)}
-            />
-            <span>Published</span>
-          </label>
-          <div>
-            <button
-              type="submit"
-              className={styles.buttonPrimary}
-              disabled={submitting}
-            >
-              {submitting ? "Creating..." : "Create Course"}
-            </button>
-          </div>
-        </form>
+      {currentTab === "courses" && (
+        <HqCoursesTab courses={courses} apiBase={API_BASE} onRefresh={loadDashboard} />
+      )}
 
-        {formError && (
-          <p style={{ color: "#b91c1c", margin: "0 0 0.75rem", fontSize: "0.875rem", fontWeight: 600 }}>
-            {formError}
+      {currentTab === "workforce" && (
+        <section className={styles.card}>
+          <h3>Workforce &amp; RBAC</h3>
+          <p className={styles.muted}>
+            Manage employee directory, roles, time-bound branch memberships, and
+            suspensions via <code>/api/v1/workforce/*</code>.
           </p>
-        )}
-        {formSuccess && (
-          <p style={{ color: "#047857", margin: "0 0 0.75rem", fontSize: "0.875rem", fontWeight: 600 }}>
-            {formSuccess}
+        </section>
+      )}
+
+      {currentTab === "credentials" && (
+        <section className={styles.card}>
+          <h3>Credentials &amp; Certificates</h3>
+          <p className={styles.muted}>
+            Issue QR-verifiable PDF certificates via{" "}
+            <code>POST /api/v1/credentials/issue</code>.
           </p>
-        )}
-
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Course</th>
-                <th>Slug</th>
-                <th>Created</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dashboard ? (
-                courses.length > 0 ? (
-                  courses.map((course) => (
-                    <tr key={course.id}>
-                      <td>{course.title}</td>
-                      <td>{course.slug}</td>
-                      <td>{new Date(course.created_at).toLocaleDateString()}</td>
-                      <td>
-                        <span
-                          className={`${styles.badge} ${
-                            course.published
-                              ? styles.badgeEmerald
-                              : styles.badgeSaffron
-                          }`}
-                        >
-                          {course.published ? "Published" : "Draft"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4}>No courses found.</td>
-                  </tr>
-                )
-              ) : (
-                <>
-                  <tr>
-                    <td>Full-Stack Web Development</td>
-                    <td>full-stack-web-development</td>
-                    <td>2026-Q2</td>
-                    <td>
-                      <span className={`${styles.badge} ${styles.badgeEmerald}`}>
-                        Published
-                      </span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Cloud &amp; DevOps Foundations</td>
-                    <td>cloud-devops-foundations</td>
-                    <td>2026-Q3</td>
-                    <td>
-                      <span className={`${styles.badge} ${styles.badgeSaffron}`}>
-                        Draft
-                      </span>
-                    </td>
-                  </tr>
-                </>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="branches" className={styles.card}>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Branches</h2>
-        </div>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Name</th>
-                <th>Admissions</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dashboard ? (
-                branches.length > 0 ? (
-                  branches.map((branch) => (
-                    <tr key={branch.id}>
-                      <td>{branch.code}</td>
-                      <td>{branch.name}</td>
-                      <td>{branch.admission_enabled ? "Open" : "Closed"}</td>
-                      <td>
-                        <span
-                          className={`${styles.badge} ${
-                            branch.active
-                              ? styles.badgeEmerald
-                              : styles.badgeSaffron
-                          }`}
-                        >
-                          {branch.active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4}>No branches found.</td>
-                  </tr>
-                )
-              ) : (
-                <tr>
-                  <td>DHK-01</td>
-                  <td>Dhaka Central</td>
-                  <td>Open</td>
-                  <td>
-                    <span className={`${styles.badge} ${styles.badgeEmerald}`}>
-                      Active
-                    </span>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <div className={styles.gridTwo}>
-        <section id="partners" className={styles.card}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Partner Applications</h2>
-          </div>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Organization</th>
-                  <th>District</th>
-                  <th>Stage</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Sylhet Technical Trust</td>
-                  <td>Sylhet</td>
-                  <td>
-                    <span className={`${styles.badge} ${styles.badgeSaffron}`}>
-                      Site Inspection
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td>Rajshahi Youth Skill Hub</td>
-                  <td>Rajshahi</td>
-                  <td>
-                    <span className={`${styles.badge} ${styles.badgeNavy}`}>
-                      MOU Review
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
         </section>
+      )}
 
-        <section id="rbac" className={styles.card}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Staff &amp; RBAC Overview</h2>
-          </div>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Role</th>
-                  <th>Assigned</th>
-                  <th>Scope</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>HQ Admin</td>
-                  <td>4</td>
-                  <td>Global</td>
-                </tr>
-                <tr>
-                  <td>Branch Manager</td>
-                  <td>6</td>
-                  <td>Branch-scoped</td>
-                </tr>
-                <tr>
-                  <td>Instructor</td>
-                  <td>38</td>
-                  <td>Batch-scoped</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      {currentTab === "cms" && (
+        <section className={styles.card}>
+          <h3>CMS Pages &amp; Revisions</h3>
+          <p className={styles.muted}>
+            Draft, review, and publish public pages via{" "}
+            <code>/api/v1/cms/*</code>.
+          </p>
         </section>
-      </div>
+      )}
 
-      <div className={styles.gridTwo}>
-        <section id="audit" className={styles.card}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Recent Audit Events</h2>
-          </div>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Event</th>
-                  <th>Actor</th>
-                  <th>Timestamp</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dashboard ? (
-                  recentAuditEvents.length > 0 ? (
-                    recentAuditEvents.map((event) => (
-                      <tr key={event.id}>
-                        <td>
-                          {event.action} ({event.target})
-                        </td>
-                        <td>{event.actor}</td>
-                        <td>{new Date(event.at_time).toLocaleString()}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={3}>No recent audit events.</td>
-                    </tr>
-                  )
-                ) : (
-                  <>
-                    <tr>
-                      <td>edition.published (2026-Q2)</td>
-                      <td>hq.admin@ksdf.org</td>
-                      <td>2026-04-04 09:14</td>
-                    </tr>
-                    <tr>
-                      <td>rbac.role_updated (Branch Manager)</td>
-                      <td>ops.lead@ksdf.org</td>
-                      <td>2026-04-03 17:42</td>
-                    </tr>
-                  </>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section id="cms" className={styles.card}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>CMS Revisions</h2>
-          </div>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Page</th>
-                  <th>Revision</th>
-                  <th>State</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>/admissions</td>
-                  <td>rev-42</td>
-                  <td>
-                    <span className={`${styles.badge} ${styles.badgeEmerald}`}>
-                      Live
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td>/courses/web-dev</td>
-                  <td>rev-19</td>
-                  <td>
-                    <span className={`${styles.badge} ${styles.badgeSaffron}`}>
-                      Scheduled
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+      {currentTab === "audit" && <HqAuditTab events={auditEvents} />}
     </PortalShell>
   );
 }
