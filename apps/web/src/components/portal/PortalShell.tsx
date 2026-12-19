@@ -16,6 +16,9 @@ interface PortalShellProps {
   title: string;
   subtitle: string;
   navItems: NavItem[];
+  onNavSelect?: (href: string) => void;
+  rightRail?: ReactNode;
+  mobileBarItems?: NavItem[];
   children: ReactNode;
 }
 
@@ -30,6 +33,9 @@ export function PortalShell({
   title,
   subtitle,
   navItems,
+  onNavSelect,
+  rightRail,
+  mobileBarItems,
   children,
 }: PortalShellProps) {
   return (
@@ -48,20 +54,37 @@ export function PortalShell({
         </div>
 
         <nav className={styles.nav} aria-label="Portal navigation">
-          {navItems.map((item) => (
-            <Link
-              key={item.href + item.label}
-              href={item.href}
-              className={`${styles.navItem} ${item.active ? styles.navItemActive : ""}`}
-            >
-              <span>{item.label}</span>
-              {item.badge ? (
-                <span className={`${styles.badge} ${styles.badgeSaffron}`}>
-                  {item.badge}
-                </span>
-              ) : null}
-            </Link>
-          ))}
+          {navItems.map((item) =>
+            onNavSelect ? (
+              <button
+                key={item.href + item.label}
+                type="button"
+                onClick={() => onNavSelect(item.href)}
+                className={`${styles.navItem} ${item.active ? styles.navItemActive : ""}`}
+                style={{ width: "100%", border: "none", background: item.active ? undefined : "transparent", cursor: "pointer", textAlign: "left" }}
+              >
+                <span>{item.label}</span>
+                {item.badge ? (
+                  <span className={`${styles.badge} ${styles.badgeSaffron}`}>
+                    {item.badge}
+                  </span>
+                ) : null}
+              </button>
+            ) : (
+              <Link
+                key={item.href + item.label}
+                href={item.href}
+                className={`${styles.navItem} ${item.active ? styles.navItemActive : ""}`}
+              >
+                <span>{item.label}</span>
+                {item.badge ? (
+                  <span className={`${styles.badge} ${styles.badgeSaffron}`}>
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            )
+          )}
         </nav>
 
         <div className={styles.sidebarFooter}>
@@ -94,7 +117,31 @@ export function PortalShell({
           </div>
         </header>
 
-        <main className={styles.content}>{children}</main>
+        <main className={styles.content}>
+          {rightRail ? (
+            <div className={styles.contentGrid}>
+              <div>{children}</div>
+              <aside className={styles.rightRail}>{rightRail}</aside>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
+
+        {mobileBarItems && onNavSelect ? (
+          <nav className={styles.mobileBottomBar} aria-label="Mobile navigation">
+            {mobileBarItems.map((item) => (
+              <button
+                key={item.href}
+                type="button"
+                onClick={() => onNavSelect(item.href)}
+                className={`${styles.mobileBarBtn} ${item.active ? styles.mobileBarBtnActive : ""}`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        ) : null}
       </div>
     </div>
   );

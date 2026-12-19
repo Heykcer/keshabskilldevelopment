@@ -39,6 +39,7 @@ export function StudentApplicationsTab({
   const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [submitting, setSubmitting] = useState(false);
+  const [confirmWithdrawId, setConfirmWithdrawId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   async function handleApply(e: React.FormEvent) {
@@ -71,6 +72,7 @@ export function StudentApplicationsTab({
       method: "POST",
       credentials: "include",
     });
+    setConfirmWithdrawId(null);
     if (res.ok) {
       setFeedback("Application withdrawn.");
       await onRefresh();
@@ -106,13 +108,32 @@ export function StudentApplicationsTab({
                     <td><span className={styles.badge}>{r.status}</span></td>
                     <td>
                       {["pending", "waitlisted", "approved"].includes(r.status.toLowerCase()) ? (
-                        <button
-                          type="button"
-                          className={styles.btnSecondary}
-                          onClick={() => handleWithdraw(r.id)}
-                        >
-                          Withdraw
-                        </button>
+                        confirmWithdrawId === r.id ? (
+                          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              className={styles.btnPrimary}
+                              onClick={() => handleWithdraw(r.id)}
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.btnSecondary}
+                              onClick={() => setConfirmWithdrawId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.btnSecondary}
+                            onClick={() => setConfirmWithdrawId(r.id)}
+                          >
+                            Withdraw
+                          </button>
+                        )
                       ) : (
                         "—"
                       )}
@@ -128,7 +149,9 @@ export function StudentApplicationsTab({
       <section className={styles.card}>
         <h3>Apply for a Course</h3>
         <form onSubmit={handleApply} style={{ display: "grid", gap: "0.75rem", maxWidth: "440px" }}>
+          <label htmlFor="apply-course" style={{ fontWeight: 600 }}>Course</label>
           <select
+            id="apply-course"
             value={courseId}
             onChange={(e) => setCourseId(e.target.value)}
             className={styles.input}
@@ -138,7 +161,9 @@ export function StudentApplicationsTab({
               <option key={c.id} value={c.id}>{c.title}</option>
             ))}
           </select>
+          <label htmlFor="apply-center" style={{ fontWeight: 600 }}>Training Center</label>
           <select
+            id="apply-center"
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
             className={styles.input}

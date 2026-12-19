@@ -22,8 +22,19 @@ const TABS = [
   { id: "applications", label: "Applications" },
   { id: "learning", label: "My Learning" },
   { id: "schedule", label: "Schedule" },
+  { id: "attendance", label: "Attendance" },
+  { id: "exams", label: "Exams" },
   { id: "results", label: "Results" },
   { id: "certificates", label: "Certificates" },
+  { id: "help", label: "Help & Notices" },
+];
+
+const MOBILE_BAR = [
+  { id: "home", label: "Home" },
+  { id: "learning", label: "Learn" },
+  { id: "schedule", label: "Schedule" },
+  { id: "results", label: "Records" },
+  { id: "help", label: "More" },
 ];
 
 export default function StudentPortalPage() {
@@ -32,6 +43,11 @@ export default function StudentPortalPage() {
   const [apiOffline, setApiOffline] = useState(false);
   const [registrations, setRegistrations] = useState<RegistrationRow[]>([]);
   const [enrollments, setEnrollments] = useState<EnrollmentRow[]>([]);
+  const [schedule, setSchedule] = useState<Array<Record<string, unknown>>>([]);
+  const [attendance, setAttendance] = useState<Array<Record<string, unknown>>>([]);
+  const [exams, setExams] = useState<Array<Record<string, unknown>>>([]);
+  const [results, setResults] = useState<Array<Record<string, unknown>>>([]);
+  const [certificates, setCertificates] = useState<Array<Record<string, unknown>>>([]);
   const [courses, setCourses] = useState<Array<{ id: string; title: string }>>([]);
   const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([]);
 
@@ -50,6 +66,35 @@ export default function StudentPortalPage() {
         setAuthRequired(false);
         setRegistrations(data.registrations ?? []);
         setEnrollments(data.enrollments ?? []);
+      }
+
+      const [schedRes, attRes, examRes, resultRes, certRes] = await Promise.all([
+        fetch(`${API_BASE}/api/v1/student/me/schedule`, { credentials: "include" }).catch(() => null),
+        fetch(`${API_BASE}/api/v1/student/me/attendance`, { credentials: "include" }).catch(() => null),
+        fetch(`${API_BASE}/api/v1/student/me/exams`, { credentials: "include" }).catch(() => null),
+        fetch(`${API_BASE}/api/v1/student/me/results`, { credentials: "include" }).catch(() => null),
+        fetch(`${API_BASE}/api/v1/student/me/certificates`, { credentials: "include" }).catch(() => null),
+      ]);
+
+      if (schedRes?.ok) {
+        const d = await schedRes.json();
+        setSchedule(d.schedule ?? []);
+      }
+      if (attRes?.ok) {
+        const d = await attRes.json();
+        setAttendance(d.attendance ?? []);
+      }
+      if (examRes?.ok) {
+        const d = await examRes.json();
+        setExams(d.exams ?? []);
+      }
+      if (resultRes?.ok) {
+        const d = await resultRes.json();
+        setResults(d.results ?? []);
+      }
+      if (certRes?.ok) {
+        const d = await certRes.json();
+        setCertificates(d.certificates ?? []);
       }
     } catch {
       setApiOffline(true);
@@ -75,12 +120,43 @@ export default function StudentPortalPage() {
         ? `Application status: ${registrations[0].status}`
         : "Explore courses and apply";
 
+  const rightRail = (
+    <>
+      <section className={styles.card}>
+        <h3>Upcoming Dates</h3>
+        <p className={styles.muted}>
+          {enrollments.length > 0
+            ? "Next class session will appear here once scheduled by your center."
+            : "No upcoming class dates until your seat is confirmed."}
+        </p>
+      </section>
+      <section className={styles.card}>
+        <h3>Notices</h3>
+        <p className={styles.muted}>
+          Approval alone does not reserve a seat. Your center will confirm a
+          batch and seat.
+        </p>
+      </section>
+    </>
+  );
+
   return (
     <PortalShell
       role="student"
       title="Student Portal"
       subtitle="Applications, learning, schedule, results & certificates"
-      navItems={TABS.map((t) => ({ label: t.label, href: `#${t.id}`, active: activeTab === t.id }))}
+      navItems={TABS.map((t) => ({
+        label: t.label,
+        href: `#${t.id}`,
+        active: activeTab === t.id,
+      }))}
+      mobileBarItems={MOBILE_BAR.map((m) => ({
+        label: m.label,
+        href: `#${m.id}`,
+        active: activeTab === m.id,
+      }))}
+      onNavSelect={(href) => setActiveTab(href.replace(/^#/, ""))}
+      rightRail={rightRail}
     >
       {apiOffline && (
         <div className={styles.card} style={{ marginBottom: "1rem" }}>
@@ -94,19 +170,6 @@ export default function StudentPortalPage() {
           <Link href="/login">Go to Sign in</Link>
         </div>
       )}
-
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.25rem" }}>
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={activeTab === tab.id ? styles.btnPrimary : styles.btnSecondary}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
 
       {activeTab === "home" && (
         <StudentHomeTab
@@ -135,10 +198,34 @@ export default function StudentPortalPage() {
         <StudentRecordsTab
           title="Class Schedule"
           emptyText="No upcoming sessions scheduled yet."
-          items={enrollments.map((e) => ({
-            id: e.id,
-            label: e.course_title,
-            meta: `${e.branch_name} · ${e.batch_id ? "Batch assigned" : "Awaiting batch"}`,
+          items={schedule.map((s, idx) => ({
+            id: String(s.placement_id ?? s.id ?? idx),
+            label: String(s.course_title ?? "Scheduled Class"),
+            meta: `${String(s.branch_name ?? "Center")}${s.batch_id ? ` · Batch ${String(s.batch_id)}` : " · Batch assigned"}`,
+          }))}
+        />
+      )}
+
+      {activeTab === "attendance" && (
+        <StudentRecordsTab
+          title="Attendance"
+          emptyText="No eligible sessions recorded yet."
+          items={attendance.map((a, idx) => ({
+            id: String(a.id ?? idx),
+            label: String(a.course_title ?? a.session_title ?? "Session"),
+            meta: `${String(a.status ?? "Recorded")}${a.session_date ? ` · ${String(a.session_date)}` : ""}${a.branch_name ? ` · ${String(a.branch_name)}` : ""}`,
+          }))}
+        />
+      )}
+
+      {activeTab === "exams" && (
+        <StudentRecordsTab
+          title="Exams"
+          emptyText="No exam windows scheduled yet."
+          items={exams.map((ex, idx) => ({
+            id: String(ex.id ?? idx),
+            label: String(ex.course_title ?? ex.title ?? "Exam"),
+            meta: `${String(ex.status ?? "Scheduled")}${ex.exam_date ? ` · ${String(ex.exam_date)}` : ""}${ex.maximum != null ? ` · Max ${String(ex.maximum)}` : ""}`,
           }))}
         />
       )}
@@ -147,7 +234,11 @@ export default function StudentPortalPage() {
         <StudentRecordsTab
           title="Published Results"
           emptyText="No published exam results yet."
-          items={[]}
+          items={results.map((r, idx) => ({
+            id: String(r.id ?? idx),
+            label: String(r.course_title ?? "Exam Result"),
+            meta: `Attempt ${String(r.attempt_no ?? 1)} · ${String(r.status ?? "Published")}${r.maximum != null ? ` · Max ${String(r.maximum)}` : ""}`,
+          }))}
         />
       )}
 
@@ -155,6 +246,18 @@ export default function StudentPortalPage() {
         <StudentRecordsTab
           title="Certificates"
           emptyText="No issued certificates yet."
+          items={certificates.map((cert, idx) => ({
+            id: String(cert.id ?? idx),
+            label: String(cert.course_title ?? cert.award_type ?? "Certificate"),
+            meta: `${String(cert.award_type ?? "Certificate")} · ${String(cert.status ?? "Issued")}${cert.verification_code ? ` · Code: ${String(cert.verification_code)}` : ""}`,
+          }))}
+        />
+      )}
+
+      {activeTab === "help" && (
+        <StudentRecordsTab
+          title="Help & Notices"
+          emptyText="Need assistance? Contact your center counselor or visit /inquire."
           items={[]}
         />
       )}
