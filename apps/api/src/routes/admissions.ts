@@ -1,0 +1,120 @@
+import { Router } from "express";
+import { z } from "zod";
+import { pool } from "../db.js";
+import { requireAuth } from "../middleware/auth.js";
+
+export const admissionsRouter = Router();
+
+admissionsRouter.use(requireAuth);
+
+const admitSchema = z.object({
+  registrationId: z.string().uuid(),
+  batchId: z.string().uuid(),
+  requestKey: z.string().min(1).max(200),
+});
+
+admissionsRouter.post("/admit", async (req, res) => {
+  const parsed = admitSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
+    return;
+  }
+
+  const { registrationId, batchId, requestKey } = parsed.data;
+  const actorId = req.user?.id;
+  if (!actorId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  if (!pool) {
+    res.status(503).json({ error: "Database unavailable" });
+    return;
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const batchRes = await client.query<{
+      capacity: number;
+      active: boolean;
+      branch_id: string;
+      course_id: string;
+    }>(
+      "SELECT capacity, active, branch_id, course_id FROM batches WHERE id = $1 FOR UPDATE",
+      [batchId]
+    );
+
+    if (batchRes.rowCount === 0) {
+      await client.query("ROLLBACK");
+      res.status(404).json({ error: "Batch not found" });
+      return;
+    }
+
+    const batch = batchRes.rows[0];
+    if (!batch.active) {
+      await client.query("ROLLBACK");
+      res.status(409).json({ error: "Batch is not active" });
+      return;
+    }
+
+    const countRes = await client.query<{ count: string }>(
+      "SELECT COUNT(*)::text AS count FROM placements WHERE batch_id = $1 AND active = true",
+      [batchId]
+    );
+    const activeCount = Number.parseInt(countRes.rows[0]?.count ?? "0", 10);
+
+    if (activeCount >= batch.capacity) {
+      await client.query("ROLLBACK");
+      res.status(409).json({ error: "Batch is full" });
+      return;
+    }
+
+    const enrollmentRes = await client.query<{ id: string }>(
+      `INSERT INTO enrollments (registration_id, branch_id, course_id)
+       VALUES ($1, $2, $3)
+       RETURNING id`,
+      [registrationId, batch.branch_id, batch.course_id]
+    );
+    const enrollmentId = enrollmentRes.rows[0].id;
+
+    const placementRes = await client.query<{ id: string }>(
+      `INSERT INTO placements (enrollment_id, batch_id, active)
+       VALUES ($1, $2, true)
+       RETURNING id`,
+      [enrollmentId, batchId]
+    );
+    const placementId = placementRes.rows[0].id;
+
+    const logRes = await client.query<{ id: string; created_at: string }>(
+      `INSERT INTO admission_log (actor, request_key, registration_id, batch_id, enrollment_id)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, created_at`,
+      [actorId, requestKey, registrationId, batchId, enrollmentId]
+    );
+
+    await client.query("COMMIT");
+
+    res.status(201).json({
+      enrollmentId,
+      placementId,
+      admissionLogId: logRes.rows[0].id,
+      createdAt: logRes.rows[0].created_at,
+    });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    const pgErr = err as { code?: string; message?: string };
+    if (pgErr.code === "23505") {
+      res.status(409).json({ error: "Duplicate registration or requestKey" });
+      return;
+    }
+    if (pgErr.code === "23503") {
+      res.status(404).json({ error: "Referenced registration or actor not found" });
+      return;
+    }
+    res.status(500).json({ error: "Failed to process admission" });
+  } finally {
+    client.release();
+  }
+});

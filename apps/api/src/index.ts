@@ -1,27 +1,60 @@
 import "dotenv/config";
 import cors from "cors";
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
 import { z } from "zod";
 import { checkDatabase } from "./db.js";
+import { admissionsRouter } from "./routes/admissions.js";
+import { authRouter } from "./routes/auth.js";
+import { inquiriesRouter } from "./routes/inquiries.js";
 
 const envSchema = z.object({
   API_PORT: z.coerce.number().int().positive().default(4100),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
+  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
 });
 
 const env = envSchema.parse(process.env);
 const app = express();
 
+app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many authentication requests, please try again later." },
+});
+
+const inquiryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many inquiry requests, please try again later." },
+});
+
+app.use("/api/v1/auth", authLimiter, authRouter);
+app.use("/api/v1/inquiries", inquiryLimiter, inquiriesRouter);
+app.use("/api/v1/admissions", admissionsRouter);
 
 app.get("/ready", async (_req, res) => {
   const db = await checkDatabase();
   if (!db.ok) {
-    res.status(503).json({ status: "degraded", db: db.error });
+    console.error("Readiness check failed:", db.error);
+    res.status(503).json({ status: "degraded" });
     return;
   }
   res.json({ status: "ok", db: "connected" });
+});
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error("Unhandled API error:", err);
+  res.status(500).json({ error: "Internal server error" });
 });
 
 app.listen(env.API_PORT, () => {
