@@ -33,3 +33,9 @@ This file defines the workspace context, architecture rules, and task guidelines
    - Run API: `npm run dev:api`
    - Run Web: `npm run dev:web`
    - Build all: `npm run build`
+
+## Development Guidelines
+- **Frontend Modularity:** Keep page routes thin (`apps/web/src/app/<portal>/page.tsx`) and place tab/section components under `apps/web/src/components/portal/<portal>/` or `apps/web/src/components/home/`.
+- **Styling:** Use Concept E tokens (`#faf8f2` ivory, `#061c42` navy, `#00604d` emerald, `#ffb518` saffron), `44px` minimum touch targets, and `:focus-visible` outlines.
+- **Backend & Security:** Validate all inputs with Zod, enforce `requireAuth` + time-bound `memberships` scopes, never hardcode secrets, and log sensitive mutations to `audit_events`.
+- **Verification Gate:** Before finishing any task, run `npm --workspace=apps/api run build`, `npm --workspace=apps/api test`, and `npm --workspace=apps/web run build`.
