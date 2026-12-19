@@ -15,25 +15,25 @@ export function StudentHomeTab({
 }: StudentHomeTabProps) {
   return (
     <div className={styles.stack}>
-      <section className={styles.card}>
-        <span className={styles.badge}>What should I do next?</span>
-        <h2 style={{ margin: "0.75rem 0 0.5rem" }}>{nextActionText}</h2>
-        <p className={styles.muted}>
+      <section className={styles.heroBanner}>
+        <span className={styles.heroBadge}>What should I do next?</span>
+        <h2 className={styles.heroTitle}>{nextActionText}</h2>
+        <p className={styles.heroDesc}>
           {enrollmentsCount > 0
             ? "Your active enrollment is confirmed. Check your schedule or learning modules."
             : "Track your application status or apply for an upcoming skill batch."}
         </p>
-        <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem", flexWrap: "wrap" }}>
           <button
             type="button"
-            className={styles.btnPrimary}
+            className={styles.btnAccent}
             onClick={() => onNavigate(enrollmentsCount > 0 ? "schedule" : "applications")}
           >
-            {enrollmentsCount > 0 ? "View Schedule" : "Track Applications"}
+            {enrollmentsCount > 0 ? "View Schedule →" : "Track Applications →"}
           </button>
           <button
             type="button"
-            className={styles.btnSecondary}
+            className={styles.btnGhostLight}
             onClick={() => onNavigate("learning")}
           >
             My Learning

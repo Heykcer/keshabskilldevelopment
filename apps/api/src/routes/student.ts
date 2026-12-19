@@ -267,3 +267,72 @@ studentRouter.get("/me/certificates", async (req, res) => {
     res.status(500).json({ error: "Failed to load student certificates" });
   }
 });
+
+studentRouter.get("/me/attendance", async (req, res) => {
+  const accountId = req.user?.id;
+  if (!accountId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  if (!pool) {
+    res.status(503).json({ error: "Database unavailable" });
+    return;
+  }
+
+  try {
+    const attendanceRes = await pool.query(
+      `SELECT a.session, a.placement, a.status, a.recorded_at,
+              cs.slot, cs.status AS session_status,
+              p.batch_id, e.id AS enrollment_id, e.course_id
+       FROM attendance a
+       JOIN class_sessions cs ON cs.id = a.session
+       JOIN placements p ON p.id = a.placement
+       JOIN enrollments e ON e.id = p.enrollment_id
+       JOIN registrations r ON r.id = e.registration_id
+       WHERE r.account_id = $1
+       ORDER BY a.recorded_at DESC`,
+      [accountId]
+    );
+
+    res.json({ attendance: attendanceRes.rows });
+  } catch (err) {
+    console.error("Student attendance error:", err);
+    res.status(500).json({ error: "Failed to load student attendance" });
+  }
+});
+
+studentRouter.get("/me/exams", async (req, res) => {
+  const accountId = req.user?.id;
+  if (!accountId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  if (!pool) {
+    res.status(503).json({ error: "Database unavailable" });
+    return;
+  }
+
+  try {
+    const examsRes = await pool.query(
+      `SELECT ex.id, ex.edition, ex.maximum, ex.created_at,
+              cv.edition AS edition_number,
+              c.id AS course_id, c.title AS course_title,
+              e.id AS enrollment_id
+       FROM exams ex
+       JOIN curriculum_versions cv ON cv.id = ex.edition
+       JOIN courses c ON c.id = cv.course
+       JOIN enrollments e ON e.course_id = c.id
+       JOIN registrations r ON r.id = e.registration_id
+       WHERE r.account_id = $1
+       ORDER BY ex.created_at DESC`,
+      [accountId]
+    );
+
+    res.json({ exams: examsRes.rows });
+  } catch (err) {
+    console.error("Student exams error:", err);
+    res.status(500).json({ error: "Failed to load student exams" });
+  }
+});
