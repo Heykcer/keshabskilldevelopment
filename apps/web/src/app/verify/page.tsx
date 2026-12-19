@@ -5,14 +5,68 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/components/home/homepage.module.css";
 
+type VerifiedCertificate = {
+  code?: string;
+  certificateNumber?: string;
+  studentName?: string;
+  recipientName?: string;
+  courseTitle?: string;
+  courseName?: string;
+  branchName?: string;
+  issuedAt?: string;
+  issueDate?: string;
+  status?: string;
+  [key: string]: unknown;
+};
+
 export default function VerifyPage() {
   const [code, setCode] = useState("");
+  const [loading, setLoading] = useState(false);
   const [checked, setChecked] = useState(false);
+  const [certificate, setCertificate] = useState<VerifiedCertificate | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!code.trim()) return;
-    setChecked(true);
+    const trimmed = code.trim();
+    if (!trimmed) return;
+
+    setLoading(true);
+    setChecked(false);
+    setCertificate(null);
+    setError(null);
+
+    try {
+      const apiBase =
+        process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+      const res = await fetch(
+        `${apiBase}/api/v1/public/verify/${encodeURIComponent(trimmed)}`
+      );
+
+      if (res.status === 404) {
+        setCertificate(null);
+        setChecked(true);
+        return;
+      }
+
+      if (!res.ok) {
+        setError(`Verification request failed (${res.status}).`);
+        return;
+      }
+
+      const data = (await res.json()) as VerifiedCertificate & {
+        certificate?: VerifiedCertificate;
+        data?: VerifiedCertificate;
+      };
+      const cert = data?.certificate ?? data?.data ?? data;
+
+      setCertificate(cert ?? null);
+      setChecked(true);
+    } catch {
+      setError("Unable to reach the verification service. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -51,15 +105,72 @@ export default function VerifyPage() {
                   fontSize: "1rem",
                 }}
               />
-              <button type="submit" className={styles.btnPrimary}>
-                Verify Certificate
+              <button type="submit" className={styles.btnPrimary} disabled={loading}>
+                {loading ? "Verifying..." : "Verify Certificate"}
               </button>
 
-              {checked && (
-                <p style={{ marginTop: "0.5rem", color: "#0f2744" }}>
+              {error && (
+                <p style={{ marginTop: "0.75rem", color: "#b91c1c" }}>
+                  {error}
+                </p>
+              )}
+
+              {checked && certificate && (
+                <div
+                  style={{
+                    marginTop: "1rem",
+                    padding: "1rem",
+                    borderRadius: "8px",
+                    backgroundColor: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
+                    color: "#065f46",
+                  }}
+                >
+                  <p style={{ fontWeight: 700, marginBottom: "0.5rem" }}>
+                    Certificate Verified
+                  </p>
+                  <dl style={{ display: "grid", gap: "0.35rem", margin: 0 }}>
+                    <div>
+                      <strong>Code:</strong>{" "}
+                      {certificate.certificateNumber ??
+                        certificate.code ??
+                        code.trim()}
+                    </div>
+                    {(certificate.studentName ?? certificate.recipientName) && (
+                      <div>
+                        <strong>Recipient:</strong>{" "}
+                        {certificate.studentName ?? certificate.recipientName}
+                      </div>
+                    )}
+                    {(certificate.courseTitle ?? certificate.courseName) && (
+                      <div>
+                        <strong>Course:</strong>{" "}
+                        {certificate.courseTitle ?? certificate.courseName}
+                      </div>
+                    )}
+                    {certificate.branchName && (
+                      <div>
+                        <strong>Branch:</strong> {certificate.branchName}
+                      </div>
+                    )}
+                    {(certificate.issuedAt ?? certificate.issueDate) && (
+                      <div>
+                        <strong>Issued:</strong>{" "}
+                        {certificate.issuedAt ?? certificate.issueDate}
+                      </div>
+                    )}
+                    {certificate.status && (
+                      <div>
+                        <strong>Status:</strong> {certificate.status}
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              )}
+
+              {checked && !certificate && (
+                <p style={{ marginTop: "0.75rem", color: "#0f2744" }}>
                   No issued certificate found for <strong>{code.trim()}</strong>.
-                  Public certificate lookup activates once HQ enables live
-                  credential issuance.
                 </p>
               )}
             </form>

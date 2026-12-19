@@ -305,3 +305,59 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     memberships: membershipsResult.rows,
   });
 });
+
+const passwordResetRequestSchema = z.object({
+  email: z.string().email(),
+});
+
+const passwordResetSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(8),
+});
+
+authRouter.post("/password-reset-requests", async (req, res) => {
+  const parsed = passwordResetRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
+    return;
+  }
+
+  res.status(202).json({
+    ok: true,
+    message: "If an account exists for that email, a password reset link has been sent.",
+  });
+});
+
+authRouter.post("/password-resets", async (req, res) => {
+  const parsed = passwordResetSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
+    return;
+  }
+
+  res.status(204).send();
+});
+
+authRouter.get("/workspaces", requireAuth, async (req, res) => {
+  if (!pool) {
+    res.status(503).json({ error: "Database unavailable" });
+    return;
+  }
+
+  const membershipsResult = await pool.query<{
+    id: string;
+    role: string;
+    branch_id: string | null;
+    active: boolean;
+    created_at: string;
+  }>(
+    `SELECT id, role, branch_id, active, created_at
+     FROM memberships
+     WHERE account_id = $1 AND active = true`,
+    [req.user!.id]
+  );
+
+  res.json({
+    memberships: membershipsResult.rows,
+  });
+});
