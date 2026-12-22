@@ -69,6 +69,9 @@ export default function HqPortalPage() {
       setApiOffline(false);
       if (res.status === 401 || res.status === 403) {
         setAuthRequired(true);
+        if (res.status === 401) {
+          window.location.replace("/login");
+        }
         return;
       }
       if (res.ok) {

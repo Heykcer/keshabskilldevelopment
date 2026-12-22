@@ -5,6 +5,49 @@ import { Footer } from "@/components/layout/Footer";
 import { CENTERS, type DistrictName } from "@/data/publicCatalog";
 import styles from "./centers.module.css";
 
+type PublicCenter = (typeof CENTERS)[number];
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
+
+async function getCenters(): Promise<PublicCenter[]> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/public/centers`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return CENTERS;
+    const data = (await res.json()) as {
+      centers?: Array<{
+        id: string;
+        code: string;
+        name: string;
+        admission_enabled: boolean;
+      }>;
+    };
+    if (!data.centers || data.centers.length === 0) return CENTERS;
+    return data.centers.map((c) => {
+      const fallback = CENTERS.find(
+        (fc) => fc.name.toLowerCase() === c.name.toLowerCase()
+      );
+      return (
+        fallback ?? {
+          id: c.id,
+          district: "Jajpur",
+          name: c.name,
+          status: c.admission_enabled ? "Admissions Open" : "Enquiry Open",
+          address: `${c.code} · Odisha`,
+          phone: "+91 00000 00000",
+          hours: "Mon–Sat · 9:00 AM – 6:00 PM",
+          facilities: [],
+          programs: [],
+        }
+      );
+    });
+  } catch {
+    return CENTERS;
+  }
+}
+
 const DISTRICTS: Array<"All" | DistrictName> = [
   "All",
   "Jajpur",
@@ -25,10 +68,11 @@ async function CentersDirectory({ searchParams }: CentersPageProps) {
     ? (rawDistrict as "All" | DistrictName)
     : "All";
 
+  const allCenters = await getCenters();
   const filteredCenters =
     activeDistrict === "All"
-      ? CENTERS
-      : CENTERS.filter((center) => center.district === activeDistrict);
+      ? allCenters
+      : allCenters.filter((center) => center.district === activeDistrict);
 
   return (
     <div className={styles.container}>

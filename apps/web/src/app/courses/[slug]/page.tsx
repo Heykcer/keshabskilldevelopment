@@ -5,6 +5,44 @@ import { Footer } from "@/components/layout/Footer";
 import { COURSES } from "@/data/publicCatalog";
 import styles from "./courseDetail.module.css";
 
+type PublicCourse = (typeof COURSES)[number];
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
+
+async function getCourseBySlug(slug: string): Promise<PublicCourse | undefined> {
+  "use cache";
+  const fallback = COURSES.find((item) => item.slug === slug);
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/v1/public/courses/${encodeURIComponent(slug)}`,
+      { next: { revalidate: 60 } }
+    );
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as {
+      course?: { id: string; slug: string; title: string };
+    };
+    if (!data.course) return fallback;
+    return (
+      fallback ?? {
+        slug: data.course.slug,
+        title: data.course.title,
+        category: "Digital",
+        duration: "8 Weeks",
+        mode: "In-person",
+        level: "Beginner",
+        summary: "Structured practical training program.",
+        outcomes: [],
+        syllabus: [],
+        eligibility: "Open to all learners",
+        certification: "KSDF Verified Certificate",
+      }
+    );
+  } catch {
+    return fallback;
+  }
+}
+
 interface CourseDetailPageProps {
   params: Promise<{ slug: string }>;
 }
@@ -17,7 +55,7 @@ export default async function CourseDetailPage({
   params,
 }: CourseDetailPageProps) {
   const { slug } = await params;
-  const course = COURSES.find((item) => item.slug === slug);
+  const course = await getCourseBySlug(slug);
 
   if (!course) {
     notFound();

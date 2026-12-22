@@ -59,18 +59,36 @@ export async function verifyRefreshToken(
   return { userId: payload.sub, sessionId: payload.sid };
 }
 
+function extractCookie(cookieHeader: string | undefined, name: string): string | undefined {
+  if (!cookieHeader) return undefined;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const [k, ...rest] = part.trim().split("=");
+    if (k === name) {
+      return decodeURIComponent(rest.join("="));
+    }
+  }
+  return undefined;
+}
+
 export async function requireAuth(
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  let token: string | undefined;
+
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    token = authHeader.slice(7);
+  } else {
+    token = extractCookie(req.headers.cookie, "ksdf_access_token");
+  }
+
+  if (!token) {
     res.status(401).json({ error: "Missing or invalid authorization header" });
     return;
   }
-
-  const token = authHeader.slice(7);
   try {
     const { payload } = await jwtVerify(token, getJwtSecret(), {
       algorithms: ["HS256"],

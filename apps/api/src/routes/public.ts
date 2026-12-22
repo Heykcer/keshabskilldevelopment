@@ -23,6 +23,39 @@ publicRouter.get("/courses", async (_req, res) => {
   }
 });
 
+publicRouter.get("/courses/:slug", async (req, res) => {
+  const slug = req.params.slug?.trim();
+  if (!slug) {
+    res.status(400).json({ error: "Course slug is required" });
+    return;
+  }
+
+  if (!pool) {
+    res.status(503).json({ error: "Database unavailable" });
+    return;
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT id, slug, title, created_at
+       FROM courses
+       WHERE slug = $1 AND published = true
+       LIMIT 1`,
+      [slug],
+    );
+
+    if (result.rowCount === 0) {
+      res.status(404).json({ error: "Course not found" });
+      return;
+    }
+
+    res.json({ course: result.rows[0] });
+  } catch (err) {
+    console.error("Failed to fetch public course detail:", err);
+    res.status(500).json({ error: "Failed to fetch course" });
+  }
+});
+
 publicRouter.get("/centers", async (_req, res) => {
   if (!pool) {
     res.status(503).json({ error: "Database unavailable" });

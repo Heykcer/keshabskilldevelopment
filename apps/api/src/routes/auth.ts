@@ -27,6 +27,34 @@ const refreshSchema = z.object({
 });
 
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ACCESS_TTL_MS = 15 * 60 * 1000;
+
+function setAuthCookies(
+  res: import("express").Response,
+  accessToken: string,
+  refreshToken: string
+): void {
+  const isProd = process.env.NODE_ENV === "production";
+  res.cookie("ksdf_access_token", accessToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isProd,
+    path: "/",
+    maxAge: ACCESS_TTL_MS,
+  });
+  res.cookie("ksdf_refresh_token", refreshToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isProd,
+    path: "/",
+    maxAge: REFRESH_TTL_MS,
+  });
+}
+
+function clearAuthCookies(res: import("express").Response): void {
+  res.clearCookie("ksdf_access_token", { path: "/" });
+  res.clearCookie("ksdf_refresh_token", { path: "/" });
+}
 
 authRouter.post("/register", async (req, res) => {
   if (!pool) {
@@ -78,6 +106,7 @@ authRouter.post("/register", async (req, res) => {
       email: account.email,
     });
 
+    setAuthCookies(res, accessToken, refreshToken);
     res.status(201).json({
       user: account,
       accessToken,
@@ -156,6 +185,7 @@ authRouter.post("/login", async (req, res) => {
     email: account.email,
   });
 
+  setAuthCookies(res, accessToken, refreshToken);
   res.json({
     user: { id: account.id, email: account.email, status: account.status },
     accessToken,
@@ -230,6 +260,7 @@ authRouter.post("/refresh", async (req, res) => {
     email: session.email,
   });
 
+  setAuthCookies(res, accessToken, newRefreshToken);
   res.json({
     accessToken,
     refreshToken: newRefreshToken,
@@ -242,24 +273,29 @@ authRouter.post("/logout", async (req, res) => {
     return;
   }
 
-  const parsed = refreshSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
-    return;
+  const bodyToken = typeof req.body?.refreshToken === "string" ? req.body.refreshToken : undefined;
+  const cookieHeader = req.headers.cookie ?? "";
+  const cookieToken = cookieHeader
+    .split(";")
+    .map((p) => p.trim().split("="))
+    .find(([k]) => k === "ksdf_refresh_token")?.[1];
+  const refreshToken = bodyToken ?? (cookieToken ? decodeURIComponent(cookieToken) : undefined);
+
+  if (refreshToken) {
+    try {
+      const claims = await verifyRefreshToken(refreshToken);
+      await pool.query(
+        `UPDATE auth_sessions
+         SET revoked_at = now()
+         WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL`,
+        [claims.sessionId, claims.userId]
+      );
+    } catch {
+      // Even if token is already expired/invalid, logout is idempotent
+    }
   }
 
-  try {
-    const claims = await verifyRefreshToken(parsed.data.refreshToken);
-    await pool.query(
-      `UPDATE auth_sessions
-       SET revoked_at = now()
-       WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL`,
-      [claims.sessionId, claims.userId]
-    );
-  } catch {
-    // Even if token is already expired/invalid, logout is idempotent
-  }
-
+  clearAuthCookies(res);
   res.json({ ok: true });
 });
 
