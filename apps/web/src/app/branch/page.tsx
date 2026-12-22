@@ -65,6 +65,7 @@ export default function BranchPortalPage() {
       setApiOffline(false);
       if (res.status === 401) {
         setAuthRequired(true);
+        window.location.replace("/login");
         return;
       }
       if (res.ok) {
