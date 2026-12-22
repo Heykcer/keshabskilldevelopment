@@ -59,6 +59,31 @@ admissionsRouter.post("/admit", async (req, res) => {
       return;
     }
 
+    const membershipRes = await client.query<{
+      role: string;
+      branch_id: string | null;
+      active: boolean;
+    }>(
+      `SELECT role, branch_id, active
+       FROM memberships
+       WHERE account_id = $1 AND active = true`,
+      [actorId]
+    );
+
+    const hasAuthority = membershipRes.rows.some(
+      (m) =>
+        m.active &&
+        (m.role === "hq_admin" ||
+          ((m.role === "branch_manager" || m.role === "counselor") &&
+            m.branch_id === batch.branch_id))
+    );
+
+    if (!hasAuthority) {
+      await client.query("ROLLBACK");
+      res.status(403).json({ error: "Forbidden: insufficient branch or role grant" });
+      return;
+    }
+
     const countRes = await client.query<{ count: string }>(
       "SELECT COUNT(*)::text AS count FROM placements WHERE batch_id = $1 AND active = true",
       [batchId]
