@@ -27,6 +27,34 @@ const refreshSchema = z.object({
 });
 
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ACCESS_TTL_MS = 15 * 60 * 1000;
+
+function setAuthCookies(
+  res: import("express").Response,
+  accessToken: string,
+  refreshToken: string
+): void {
+  const isProd = process.env.NODE_ENV === "production";
+  res.cookie("ksdf_access_token", accessToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isProd,
+    path: "/",
+    maxAge: ACCESS_TTL_MS,
+  });
+  res.cookie("ksdf_refresh_token", refreshToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isProd,
+    path: "/",
+    maxAge: REFRESH_TTL_MS,
+  });
+}
+
+function clearAuthCookies(res: import("express").Response): void {
+  res.clearCookie("ksdf_access_token", { path: "/" });
+  res.clearCookie("ksdf_refresh_token", { path: "/" });
+}
 
 authRouter.post("/register", async (req, res) => {
   if (!pool) {
@@ -78,6 +106,7 @@ authRouter.post("/register", async (req, res) => {
       email: account.email,
     });
 
+    setAuthCookies(res, accessToken, refreshToken);
     res.status(201).json({
       user: account,
       accessToken,
@@ -156,6 +185,7 @@ authRouter.post("/login", async (req, res) => {
     email: account.email,
   });
 
+  setAuthCookies(res, accessToken, refreshToken);
   res.json({
     user: { id: account.id, email: account.email, status: account.status },
     accessToken,

@@ -25,7 +25,7 @@ async function migrate() {
 
     const files = fs
       .readdirSync(__dirname)
-      .filter((f) => f.endsWith(".sql"))
+      .filter((f) => /^\d+.*\.sql$/.test(f))
       .sort();
 
     for (const file of files) {
