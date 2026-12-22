@@ -41,6 +41,33 @@ admissionsRouter.post("/admit", async (req, res) => {
   try {
     await client.query("BEGIN");
 
+    const existingLogRes = await client.query<{
+      id: string;
+      enrollment_id: string;
+      batch_id: string | null;
+      created_at: string;
+    }>(
+      `SELECT id, enrollment_id, batch_id, created_at
+       FROM admission_log
+       WHERE request_key = $1
+       LIMIT 1`,
+      [requestKey]
+    );
+
+    if (existingLogRes.rowCount && existingLogRes.rowCount > 0) {
+      const existing = existingLogRes.rows[0];
+      await client.query("COMMIT");
+      res.status(200).json({
+        enrollmentId: existing.enrollment_id,
+        placementId: null,
+        status: existing.batch_id ? "placed" : "awaiting_batch",
+        logId: existing.id,
+        createdAt: existing.created_at,
+        idempotentReplay: true,
+      });
+      return;
+    }
+
     if (awaitingBatch && !batchId) {
       const regRes = await client.query<{
         id: string;
