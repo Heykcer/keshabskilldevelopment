@@ -1,44 +1,46 @@
-# 13. Implementation Roadmap & Release Gates (From Scratch)
+# 13. Implementation Roadmap & Release Gates
 
-**KSDF · Engineering Roadmap · 19 December 2026**
-Baseline: **Next.js + Express.js only** (building from scratch without `KSDF-Admissions.zip`).
+**KSDF · Engineering draft · 19 December 2026**
+Reference: [1. Problem Analysis and Product Requirements — V4](https://app.notion.com/p/43b334c15d1c8170ab77f97501975450)
+Attachment: `KSDF-Admissions.zip`
 
----
+## Baseline
 
-## Delivery Order
+The local branch admission flow is working with synthetic data. The 114-operation API file describes the planned platform. One contracted operation is connected end to end. The ten engineering pages document implementation work and proposed controls.
 
-### 0 · Foundation & Infrastructure
-- [ ] Set up monorepo structure (`apps/web`, `apps/api`, `db`, `contracts`, `ops`).
-- [ ] Provision PostgreSQL 16 (local or Neon Free) and configure `pg` / Sequelize + migration runner.
-- [ ] Add TypeScript + Zod validation to Express API and expose `GET /ready` health check.
-- [ ] Create core database migrations (`001_core.sql`, `002_domain.sql`) and isolated synthetic seed fixtures.
+## Delivery order
 
-### 1 · Identity & Authorization
-- [ ] Implement accounts, password hashing (`argon2`), JWT access tokens (`jose`), and rotating refresh cookies + CSRF.
-- [ ] Implement staff MFA (`@simplewebauthn/server`), password recovery, and session revocation.
-- [ ] Build RBAC membership evaluation (branch/resource/teacher scopes) and negative isolation tests.
+### 1 · Identity and authorization
 
-### 2 · Public Website & Managed Catalog
-- [ ] Build public homepage, course catalog, course details, centers, and enquiry form (`submitInquiry`).
-- [ ] Implement CMS pages, revisions, asset metadata, and publish/unpublish workflow.
-- [ ] Verify zero-course fallback, multi-category filtering, and mobile/accessibility basics.
+- [ ] Implement sign-in, recovery, staff MFA, membership evaluation and revocation. Replace the fixed demo identity.
+- [ ] Approve the employee roster and scope rules. Pass cross-branch and suspended-account tests.
 
-### 3 · Student & Branch Operations
-- [ ] Build student registration, course applications, and withdrawal flow.
-- [ ] Implement branch batch creation, timetable validation, and atomic seat-locking admission (`201` vs `409` concurrency).
-- [ ] Add teacher assignment, session attendance, progress logging, and local/HQ-approved transfers.
+### 2 · Public website and managed catalog
 
-### 4 · HQ, Employees & CRM
-- [ ] Build employee directory, invitations, assignments, suspension, and duty handovers.
-- [ ] Implement partner/franchise applications, agreements, fee records, and licensing.
-- [ ] Build student & partner CRM pipelines, follow-ups, activity logs, and event-driven conversion.
+- [ ] Implement homepage, course list, details, centers, CMS revision review and enquiry receipts. Use approved copy and unique media.
+- [ ] Confirm that zero offerings, multiple regions and new categories work without a frontend deployment for each data change.
 
-### 5 · Assessments & Credentials
-- [ ] Add Redis + BullMQ background worker and private S3-compatible file storage.
-- [ ] Build exam windows, attempts, marks submission, and reviewed result publication.
-- [ ] Implement eligibility checks and verifiable PDF certificate generation (PDFKit + QRCode), replacement, and revocation.
+### 3 · Student and branch operations
 
-### 6 · Controlled Release
-- [ ] Obtain HQ sign-off on open policy decisions (licensing, thresholds, retention, guardian access, budget).
-- [ ] Pass load tests (5,000 sessions / 1,500 req/s), accessibility audit, security/RBAC tests, and independent DB restore drill.
-- [ ] Launch to approved pilot branches before wider rollout.
+- [ ] Build student applications, withdrawal, queue review, batch creation and timetable validation. Confirm admission policy before live use.
+- [ ] Implement attendance, teacher assignment, transfers and progress history. Repeat concurrency tests across multiple batches.
+
+### 4 · HQ, employees and CRM
+
+- [ ] Add partner onboarding, licensing, staff invitations, handovers and scoped oversight. Keep student and franchise pipelines separate.
+- [ ] Implement follow-ups, escalation, activity history and conversion from authoritative events.
+
+### 5 · Assessments and credentials
+
+- [ ] Approve thresholds, makeup policy, fee effects and disclosure rules. Build reviewed results, eligibility checks and verifiable certificates.
+- [ ] Demonstrate duplicate prevention, replacement, revocation and recovery of issued documents.
+
+### 6 · Controlled release
+
+- [ ] Approve privacy, guardian access, retention, communications, pilot volume and hosting budget.
+- [ ] Pass load, accessibility, security and independent restore tests. Name the incident owner and rollback reviewer.
+- [ ] Start with approved pilot branches. Expand only after reviewing errors, support demand and recovery evidence.
+
+## Decision register
+
+HQ owns business rules and staff delegation. Engineering owns technical evidence and failure handling. The product owner records release acceptance. No dates, named employees or paid services are assumed. Keep the nine sign-off decisions on the V4 requirements page as the authoritative checklist.
