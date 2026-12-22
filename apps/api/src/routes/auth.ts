@@ -260,6 +260,7 @@ authRouter.post("/refresh", async (req, res) => {
     email: session.email,
   });
 
+  setAuthCookies(res, accessToken, newRefreshToken);
   res.json({
     accessToken,
     refreshToken: newRefreshToken,
@@ -272,24 +273,29 @@ authRouter.post("/logout", async (req, res) => {
     return;
   }
 
-  const parsed = refreshSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
-    return;
+  const bodyToken = typeof req.body?.refreshToken === "string" ? req.body.refreshToken : undefined;
+  const cookieHeader = req.headers.cookie ?? "";
+  const cookieToken = cookieHeader
+    .split(";")
+    .map((p) => p.trim().split("="))
+    .find(([k]) => k === "ksdf_refresh_token")?.[1];
+  const refreshToken = bodyToken ?? (cookieToken ? decodeURIComponent(cookieToken) : undefined);
+
+  if (refreshToken) {
+    try {
+      const claims = await verifyRefreshToken(refreshToken);
+      await pool.query(
+        `UPDATE auth_sessions
+         SET revoked_at = now()
+         WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL`,
+        [claims.sessionId, claims.userId]
+      );
+    } catch {
+      // Even if token is already expired/invalid, logout is idempotent
+    }
   }
 
-  try {
-    const claims = await verifyRefreshToken(parsed.data.refreshToken);
-    await pool.query(
-      `UPDATE auth_sessions
-       SET revoked_at = now()
-       WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL`,
-      [claims.sessionId, claims.userId]
-    );
-  } catch {
-    // Even if token is already expired/invalid, logout is idempotent
-  }
-
+  clearAuthCookies(res);
   res.json({ ok: true });
 });
 

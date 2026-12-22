@@ -1,7 +1,15 @@
 import express from "express";
 import request from "supertest";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { requireAuth, signAccessToken } from "../src/middleware/auth.js";
+
+vi.mock("../src/db.js", () => ({
+  pool: {
+    query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
+  },
+}));
+
+import { authRouter } from "../src/routes/auth.js";
 
 describe("A1 · Session continuity (cookie + bearer)", () => {
   beforeAll(() => {
@@ -10,6 +18,7 @@ describe("A1 · Session continuity (cookie + bearer)", () => {
 
   const app = express();
   app.use(express.json());
+  app.use("/api/v1/auth", authRouter);
   app.get("/protected", requireAuth, (req, res) => {
     res.json({ user: req.user });
   });
@@ -35,5 +44,13 @@ describe("A1 · Session continuity (cookie + bearer)", () => {
   it("returns 401 when neither cookie nor bearer token is present", async () => {
     const res = await request(app).get("/protected");
     expect(res.status).toBe(401);
+  });
+
+  it("clears auth cookies on POST /api/v1/auth/logout", async () => {
+    const res = await request(app).post("/api/v1/auth/logout").send({});
+    expect(res.status).toBe(200);
+    const setCookie = res.headers["set-cookie"] as unknown as string[] | undefined;
+    expect(setCookie?.some((c) => c.startsWith("ksdf_access_token=;"))).toBe(true);
+    expect(setCookie?.some((c) => c.startsWith("ksdf_refresh_token=;"))).toBe(true);
   });
 });

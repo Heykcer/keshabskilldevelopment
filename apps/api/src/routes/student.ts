@@ -224,6 +224,7 @@ studentRouter.get("/me/results", async (req, res) => {
        JOIN registrations r ON r.id = e.registration_id
        JOIN courses c ON c.id = e.course_id
        WHERE r.account_id = $1
+         AND ea.status = 'published'
        ORDER BY ea.created_at DESC`,
       [accountId]
     );

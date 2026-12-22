@@ -5,6 +5,45 @@ import { Footer } from "@/components/layout/Footer";
 import { COURSES, type CourseCategory } from "@/data/publicCatalog";
 import styles from "./courses.module.css";
 
+type PublicCourse = (typeof COURSES)[number];
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
+
+async function getCourses(): Promise<PublicCourse[]> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/public/courses`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return COURSES;
+    const data = (await res.json()) as {
+      courses?: Array<{ id: string; slug: string; title: string }>;
+    };
+    if (!data.courses || data.courses.length === 0) return COURSES;
+    return data.courses.map((c) => {
+      const fallback = COURSES.find((fc) => fc.slug === c.slug);
+      return (
+        fallback ?? {
+          slug: c.slug,
+          title: c.title,
+          category: "Digital",
+          duration: "8 Weeks",
+          mode: "In-person",
+          level: "Beginner",
+          summary: "Structured practical training program.",
+          outcomes: [],
+          syllabus: [],
+          eligibility: "Open to all learners",
+          certification: "KSDF Verified Certificate",
+          image: "/images/courses/digital.jpg",
+        }
+      );
+    });
+  } catch {
+    return COURSES;
+  }
+}
+
 const CATEGORIES: Array<"All" | CourseCategory> = [
   "All",
   "Digital",
@@ -25,10 +64,11 @@ async function CoursesCatalog({ searchParams }: CoursesPageProps) {
     ? (rawCategory as "All" | CourseCategory)
     : "All";
 
+  const allCourses = await getCourses();
   const filteredCourses =
     activeCategory === "All"
-      ? COURSES
-      : COURSES.filter((course) => course.category === activeCategory);
+      ? allCourses
+      : allCourses.filter((course) => course.category === activeCategory);
 
   return (
     <div className={styles.container}>
