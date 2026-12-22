@@ -82,4 +82,42 @@ describe("C2 · Admission repair (Awaiting Batch & idempotency)", () => {
     expect(res.body.placementId).toBeNull();
     expect(mockQuery.mock.calls.some(([s]) => String(s).includes("INSERT INTO placements"))).toBe(false);
   });
+
+  it("returns existing admission on duplicate requestKey without consuming a second seat", async () => {
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") {
+        return { rows: [], rowCount: 0 };
+      }
+      if (sql.includes("FROM admission_log")) {
+        return {
+          rows: [
+            {
+              id: "log-existing-1",
+              enrollment_id: "enr-existing-1",
+              batch_id: null,
+              created_at: "2026-12-22T00:00:00Z",
+            },
+          ],
+          rowCount: 1,
+        };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    const token = await signAccessToken({ id: "u-mgr-a", email: "mgra@ksdf.org" });
+    const res = await request(app)
+      .post("/api/v1/admissions/admit")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        registrationId: REG_1,
+        awaitingBatch: true,
+        requestKey: "req-dup-1",
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.enrollmentId).toBe("enr-existing-1");
+    expect(res.body.idempotentReplay).toBe(true);
+    expect(mockQuery.mock.calls.some(([s]) => String(s).includes("INSERT INTO enrollments"))).toBe(false);
+    expect(mockQuery.mock.calls.some(([s]) => String(s).includes("INSERT INTO placements"))).toBe(false);
+  });
 });
