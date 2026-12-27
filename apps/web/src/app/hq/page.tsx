@@ -12,7 +12,7 @@ import { HqNetworkTab } from "@/components/portal/hq/HqNetworkTab";
 import { HqWorkforceTab } from "@/components/portal/hq/HqWorkforceTab";
 import { HqCredentialsTab } from "@/components/portal/hq/HqCredentialsTab";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 type HqRole =
   | "hq_admin"

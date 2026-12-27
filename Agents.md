@@ -17,7 +17,9 @@ This file defines the workspace context, architecture rules, and task guidelines
   - PostgreSQL core schema (`db/001_core.sql`) and migration runner (`db/migrate.mjs`).
 - Implemented **V5 Sprint A + B3/C2/D2/D3 Fixes** (25/25 baseline API tests passing):
   - **A1:** Cookie + Bearer session continuity (`requireAuth`, `/login`, `/register`, `/refresh`, `/logout`) and `401` redirect to `/login` on `/student`, `/branch`, `/hq`.
-  - **A2:** Numbered-only SQL migrations in `db/migrate.mjs` (excluding `seed.sql`); verified twice cleanly on ephemeral local PostgreSQL 18 (`001`–`007` and `001`–`011`, `pgcrypto` 1.4, zero sample rows).
+  - **A2:** Numbered-only SQL migrations in `db/migrate.mjs` (excluding `seed.sql`); verified twice cleanly on ephemeral local PostgreSQL 18 (`001`–`007` and `001`–`011`, `pgcrypto` 1.4, zero sample rows) and idempotent against live Neon PostgreSQL (`001_`–`007_`).
+  - **MVC Consolidation:** Consolidated into full-stack Next.js (`apps/web` with Sequelize ORM `src/models/`, `src/controllers/`, and 16 `/api/v1/*` Route Handlers) + `apps/worker` (Node.js `outbox_events` worker); removed legacy `apps/api`.
+  - **Browser E2E:** Verified `/student` authenticated flow (`login`, `/auth/me`, `/student/dashboard`, `/student/me/*`, `/public/{courses,centers}` all `200`, 0 `404`s, 0 `500`s, 0 console errors).
   - **A3 / E2:** Server-side RBAC & branch/HQ scope enforcement (`admissions.ts`, `portal.rbac.test.ts`).
   - **B3:** Live `/courses`, `/courses/[slug]`, and `/centers` wired to `/api/v1/public/*` with fallback.
   - **C2:** `Awaiting Batch` (zero seat consumption) + `requestKey` idempotency on `POST /api/v1/admissions/admit`.
@@ -42,9 +44,9 @@ This file defines the workspace context, architecture rules, and task guidelines
 - **Staging Drills & Sign-Off (`F2–F3`):** Repeat load & backup/restore drills on populated synthetic staging data, and record named pilot release owner sign-off in `ops/pilot-runbook-v5.md`.
 
 ## Tech Stack & Structure
-- **Monorepo:** npm workspaces (`apps/web`, `apps/api`, `db/`, `contracts/`, `ops/`).
-- **Web (`apps/web`):** Next.js (App Router), React, TypeScript.
-- **API (`apps/api`):** Express, TypeScript, Zod, `pg` (PostgreSQL).
+- **Monorepo:** npm workspaces (`apps/web`, `apps/worker`, `db/`, `contracts/`, `ops/`).
+- **Web + API (`apps/web`):** Next.js 16 (App Router, MVC), React, TypeScript, Sequelize ORM (`pg`).
+- **Worker (`apps/worker`):** Node.js + TypeScript + `pg` (`outbox_events` polling).
 - **Database (`db/`):** PostgreSQL 16 with raw SQL migrations (`db/migrate.mjs`).
 
 ## Agent Rules
@@ -55,8 +57,8 @@ This file defines the workspace context, architecture rules, and task guidelines
 5. **Commands:**
    - Install: `npm install`
    - Migrate DB: `npm run db:migrate`
-   - Run API: `npm run dev:api`
    - Run Web: `npm run dev:web`
+   - Run Worker: `npm run dev:worker`
    - Build all: `npm run build`
 
 ## Development Guidelines
