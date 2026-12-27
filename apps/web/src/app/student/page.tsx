@@ -16,7 +16,7 @@ import {
 import { StudentRecordsTab } from "@/components/portal/student/StudentRecordsTab";
 import { StudentSupportTab } from "@/components/portal/student/StudentSupportTab";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 const TABS = [
   { id: "home", label: "Home" },

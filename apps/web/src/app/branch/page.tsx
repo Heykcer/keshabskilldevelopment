@@ -16,7 +16,7 @@ import { BranchClassroomTab } from "@/components/portal/branch/BranchClassroomTa
 import { BranchCrmTab } from "@/components/portal/branch/BranchCrmTab";
 import { BranchStaffTab } from "@/components/portal/branch/BranchStaffTab";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 type StaffRole = "branch_admin" | "counselor" | "coordinator" | "teacher";
 

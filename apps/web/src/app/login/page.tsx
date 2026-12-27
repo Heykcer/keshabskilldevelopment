@@ -5,8 +5,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import styles from "./login.module.css";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 interface AuthAccount {
   id?: string;

@@ -6,8 +6,8 @@
     "apps/*"
   ],
   "scripts": {
-    "dev:api": "npm --workspace=apps/api run dev",
     "dev:web": "npm --workspace=apps/web run dev",
+    "dev:worker": "npm --workspace=apps/worker run dev",
     "build": "npm --workspaces run build",
     "db:migrate": "node --env-file=.env db/migrate.mjs",
     "db:seed": "node --env-file=.env db/seed.mjs"
