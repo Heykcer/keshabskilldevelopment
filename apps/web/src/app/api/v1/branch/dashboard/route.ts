@@ -12,6 +12,7 @@ export async function GET(req: Request) {
   const memberships = await Membership.findAll({
     where: { account_id: user.id, active: true },
     attributes: ["role", "branch_id"],
+    raw: true,
   });
 
   const hasBranchAccess = memberships.some((m) =>

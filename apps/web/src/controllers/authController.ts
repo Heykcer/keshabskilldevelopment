@@ -106,7 +106,6 @@ export async function register(req: Request) {
       account_id: account.id,
       role: "student",
       active: true,
-      status: "active",
     });
 
     const accessToken = await signAccessToken({ id: account.id, email: account.email });

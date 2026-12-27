@@ -7,14 +7,13 @@ export interface MembershipAttributes {
   branch_id: string | null;
   role: string;
   active: boolean;
-  status: string;
   valid_from: Date;
   valid_until: Date | null;
 }
 
 type MembershipCreationAttributes = Optional<
   MembershipAttributes,
-  "id" | "branch_id" | "active" | "status" | "valid_from" | "valid_until"
+  "id" | "branch_id" | "active" | "valid_from" | "valid_until"
 >;
 
 export class Membership
@@ -26,7 +25,6 @@ export class Membership
   declare branch_id: string | null;
   declare role: string;
   declare active: boolean;
-  declare status: string;
   declare valid_from: Date;
   declare valid_until: Date | null;
 }
@@ -40,7 +38,6 @@ export function initMembershipModel() {
       branch_id: { type: DataTypes.UUID, allowNull: true },
       role: { type: DataTypes.TEXT, allowNull: false },
       active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
-      status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "active" },
       valid_from: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
       valid_until: { type: DataTypes.DATE, allowNull: true },
     },
