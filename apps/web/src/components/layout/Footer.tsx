@@ -1,50 +1,106 @@
 import Link from "next/link";
-import styles from "./Footer.module.css";
+import styles from "@/components/home/homepage.module.css";
 
 export function Footer() {
   return (
     <footer className={styles.footer}>
-      <div className={styles.container}>
+      <div className={styles.footerInner}>
         <div className={styles.footerGrid}>
-          <div className={styles.footerBrand}>
-            <div className={styles.footerBrandTop}>
+          <div className={styles.footerBrandCol}>
+            <div className={styles.footerBrandRow}>
               <img
-                src="/images/ksdf-seal.png"
-                alt="Keshab Skill Development Foundation seal"
-                width={44}
-                height={44}
-                className={styles.footerSeal}
+                src="/images/stitch/company-original-logo-1df8b0.jpg"
+                alt="Keshab Skill Development Foundation Logo"
+                className={styles.footerLogo}
               />
               <div>
-                <h4>Keshab Skill Development Foundation</h4>
-                <p className={styles.footerTagline}>Empower. Educate. Evolve.</p>
+                <p className={styles.titleMd} style={{ color: "#ffffff" }}>
+                  Keshab Skill Development Foundation
+                </p>
+                <p className={styles.labelMonoTight} style={{ color: "#f58220" }}>
+                  Empower · Educate · Evolve
+                </p>
               </div>
             </div>
-            <p>
+            <p className={styles.bodySm} style={{ color: "#dbe1ff" }}>
               Registered Non-Profit Company (CIN: U85221OD2026NPL055882).
               At-Bidapada, PO-Sayedpur, PS-Binjharpur, Jajpur, Odisha 755027.
             </p>
           </div>
-          <div>
-            <h4>Programs</h4>
-            <ul>
-              <li><Link href="/courses">Course Catalog</Link></li>
-              <li><Link href="/centers">Training Centers</Link></li>
-              <li><Link href="/inquire">Student Inquiry</Link></li>
-            </ul>
+
+          <div className={styles.footerCol2}>
+            <h3
+              className={styles.labelLg}
+              style={{ color: "#ffffff", margin: 0 }}
+            >
+              Courses
+            </h3>
+            <Link href="/courses" className={styles.footerLink}>
+              Digital Track
+            </Link>
+            <Link href="/courses" className={styles.footerLink}>
+              Electronics Track
+            </Link>
+            <Link href="/courses" className={styles.footerLink}>
+              Business Track
+            </Link>
+            <Link href="/courses" className={styles.footerLink}>
+              Full Catalog
+            </Link>
           </div>
-          <div>
-            <h4>Organization</h4>
-            <ul>
-              <li><Link href="/partnerships">Partner With Us</Link></li>
-              <li><Link href="/verify">Verify Certificate</Link></li>
-              <li><Link href="/login">Staff &amp; Student Portal</Link></li>
-            </ul>
+
+          <div className={styles.footerCol3}>
+            <h3
+              className={styles.labelLg}
+              style={{ color: "#ffffff", margin: 0 }}
+            >
+              Training Centers
+            </h3>
+            <Link href="/centers" className={styles.footerLink}>
+              Jajpur — Bidapada Flagship
+            </Link>
+            <Link href="/centers" className={styles.footerLink}>
+              Cuttack — Link Road Hub
+            </Link>
+            <Link href="/centers" className={styles.footerLink}>
+              Bhubaneswar — Saheed Nagar
+            </Link>
+          </div>
+
+          <div className={styles.footerCol3}>
+            <h3
+              className={styles.labelLg}
+              style={{ color: "#ffffff", margin: 0 }}
+            >
+              Important Services
+            </h3>
+            <Link href="/login" className={styles.footerLink}>
+              Student &amp; Staff Portal
+            </Link>
+            <Link href="/verify" className={styles.footerLink}>
+              Certificate Verification
+            </Link>
+            <Link href="/inquire" className={styles.footerLink}>
+              Admission Enquiry
+            </Link>
+            <Link href="/partnerships" className={styles.footerLink}>
+              Partner With Us
+            </Link>
           </div>
         </div>
+
         <div className={styles.footerBottom}>
-          <span>© 2026 Keshab Skill Development Foundation</span>
-          <span>ROC Cuttack · India</span>
+          <p className={styles.bodySm} style={{ color: "#dbe1ff" }}>
+            © 2026 Keshab Skill Development Foundation · ROC Cuttack · India
+          </p>
+          <div className={styles.footerLegalLinks}>
+            <Link href="/about" className={styles.footerLink}>
+              Privacy Policy
+            </Link>
+            <Link href="/about" className={styles.footerLink}>
+              Terms &amp; Conditions
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
