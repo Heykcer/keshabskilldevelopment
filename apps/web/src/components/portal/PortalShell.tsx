@@ -27,7 +27,6 @@ interface PortalShellProps {
 const PORTAL_SWITCHES: { role: PortalRole; label: string; href: string }[] = [
   { role: "student", label: "Student", href: "/student" },
   { role: "branch", label: "Branch", href: "/branch" },
-  { role: "hq", label: "Head Office", href: "/hq" },
 ];
 
 function getNavIcon(href: string): string {
@@ -72,15 +71,18 @@ export function PortalShell({
   }, [sheetOpen]);
 
   async function handleSignOut() {
+    const endpoint =
+      role === "hq" ? "/api/v1/auth/hq/logout" : "/api/v1/auth/logout";
+    const destination = role === "hq" ? "/hq/login" : "/login";
     try {
-      await fetch("/api/v1/auth/logout", {
+      await fetch(endpoint, {
         method: "POST",
         credentials: "include",
       });
     } catch {
       // Redirect regardless so user exits cleanly
     }
-    window.location.href = "/login";
+    window.location.href = destination;
   }
 
   return (
@@ -189,20 +191,26 @@ export function PortalShell({
             <p className={styles.pageSubtitle}>{subtitle}</p>
           </div>
 
-          <div className={styles.portalSwitcher} aria-label="Role switcher">
-            <span className={styles.switchLabel}>Portal</span>
-            {PORTAL_SWITCHES.map((item) => (
-              <Link
-                key={item.role}
-                href={item.href}
-                className={`${styles.switchPill} ${
-                  item.role === role ? styles.switchPillActive : ""
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
+          {role === "hq" ? (
+            <span className={`${styles.badge} ${styles.badgeSaffron}`}>
+              HQ Isolated Session
+            </span>
+          ) : (
+            <div className={styles.portalSwitcher} aria-label="Role switcher">
+              <span className={styles.switchLabel}>Portal</span>
+              {PORTAL_SWITCHES.map((item) => (
+                <Link
+                  key={item.role}
+                  href={item.href}
+                  className={`${styles.switchPill} ${
+                    item.role === role ? styles.switchPillActive : ""
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          )}
         </header>
 
         <main className={styles.content}>

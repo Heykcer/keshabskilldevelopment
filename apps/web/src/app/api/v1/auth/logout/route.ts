@@ -1,8 +1,5 @@
-import { NextResponse } from "next/server";
+import { logout } from "@/server/controllers/authController";
 
 export async function POST() {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set("ksdf_access_token", "", { path: "/", maxAge: 0 });
-  res.cookies.set("ksdf_refresh_token", "", { path: "/", maxAge: 0 });
-  return res;
+  return logout();
 }
