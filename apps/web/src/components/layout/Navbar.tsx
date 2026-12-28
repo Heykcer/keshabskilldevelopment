@@ -17,7 +17,12 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  const isHeroHeader =
+    pathname === "/" ||
+    pathname === "/about" ||
+    pathname === "/courses" ||
+    pathname === "/centers" ||
+    pathname === "/inquire";
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -37,7 +42,7 @@ export function Navbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const solid = !isHome || scrolled;
+  const solid = !isHeroHeader || scrolled;
 
   return (
     <header

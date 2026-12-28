@@ -1,5 +1,7 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import styles from "./portal.module.css";
 
 export type PortalRole = "student" | "branch" | "hq";
@@ -28,6 +30,26 @@ const PORTAL_SWITCHES: { role: PortalRole; label: string; href: string }[] = [
   { role: "hq", label: "Head Office", href: "/hq" },
 ];
 
+function getNavIcon(href: string): string {
+  const key = href.replace("#", "").toLowerCase();
+  if (key === "home" || key === "today" || key === "overview") return "dashboard";
+  if (key === "applications" || key === "admissions") return "assignment";
+  if (key === "learning" || key === "courses") return "menu_book";
+  if (key === "schedule" || key === "batches") return "calendar_month";
+  if (key === "attendance" || key === "classroom") return "fact_check";
+  if (key === "exams") return "quiz";
+  if (key === "results") return "analytics";
+  if (key === "certificates" || key === "credentials") return "verified";
+  if (key === "help") return "help";
+  if (key === "crm") return "groups";
+  if (key === "staff" || key === "workforce") return "badge";
+  if (key === "branches") return "apartment";
+  if (key === "network") return "hub";
+  if (key === "cms") return "web";
+  if (key === "audit") return "history";
+  return "chevron_right";
+}
+
 export function PortalShell({
   role,
   title,
@@ -38,32 +60,66 @@ export function PortalShell({
   mobileBarItems,
   children,
 }: PortalShellProps) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSheetOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sheetOpen]);
+
+  async function handleSignOut() {
+    try {
+      await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Redirect regardless so user exits cleanly
+    }
+    window.location.href = "/login";
+  }
+
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <div className={styles.brand}>
+        <Link href="/" className={styles.brand}>
           <img
-            src="/images/ksdf-seal.png"
+            src="/images/stitch/company-original-logo-1df8b0.jpg"
             alt="KSDF Seal"
-            className={styles.seal}
+            className={styles.brandSeal}
           />
           <div>
             <div className={styles.brandTitle}>KSDF Portal</div>
-            <div className={styles.brandSub}>Skill Development Foundation</div>
+            <div className={styles.brandSub}>Empower · Educate · Evolve</div>
           </div>
-        </div>
+        </Link>
 
         <nav className={styles.nav} aria-label="Portal navigation">
-          {navItems.map((item) =>
-            onNavSelect ? (
+          {navItems.map((item) => {
+            const icon = getNavIcon(item.href);
+            return onNavSelect ? (
               <button
                 key={item.href + item.label}
                 type="button"
                 onClick={() => onNavSelect(item.href)}
-                className={`${styles.navItem} ${item.active ? styles.navItemActive : ""}`}
-                style={{ width: "100%", border: "none", background: item.active ? undefined : "transparent", cursor: "pointer", textAlign: "left" }}
+                className={`${styles.navItem} ${
+                  item.active ? styles.navItemActive : ""
+                }`}
               >
-                <span>{item.label}</span>
+                <span className={styles.navItemLeft}>
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 19 }}
+                    aria-hidden="true"
+                  >
+                    {icon}
+                  </span>
+                  <span>{item.label}</span>
+                </span>
                 {item.badge ? (
                   <span className={`${styles.badge} ${styles.badgeSaffron}`}>
                     {item.badge}
@@ -74,23 +130,55 @@ export function PortalShell({
               <Link
                 key={item.href + item.label}
                 href={item.href}
-                className={`${styles.navItem} ${item.active ? styles.navItemActive : ""}`}
+                className={`${styles.navItem} ${
+                  item.active ? styles.navItemActive : ""
+                }`}
               >
-                <span>{item.label}</span>
+                <span className={styles.navItemLeft}>
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 19 }}
+                    aria-hidden="true"
+                  >
+                    {icon}
+                  </span>
+                  <span>{item.label}</span>
+                </span>
                 {item.badge ? (
                   <span className={`${styles.badge} ${styles.badgeSaffron}`}>
                     {item.badge}
                   </span>
                 ) : null}
               </Link>
-            )
-          )}
+            );
+          })}
         </nav>
 
         <div className={styles.sidebarFooter}>
           <Link href="/" className={styles.signOutLink}>
-            Sign Out
+            <span
+              className="material-symbols-outlined"
+              style={{ fontSize: 18 }}
+              aria-hidden="true"
+            >
+              public
+            </span>
+            <span>Public Website</span>
           </Link>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className={styles.signOutLink}
+          >
+            <span
+              className="material-symbols-outlined"
+              style={{ fontSize: 18 }}
+              aria-hidden="true"
+            >
+              logout
+            </span>
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
 
@@ -102,7 +190,7 @@ export function PortalShell({
           </div>
 
           <div className={styles.portalSwitcher} aria-label="Role switcher">
-            <span className={styles.switchLabel}>Portal:</span>
+            <span className={styles.switchLabel}>Portal</span>
             {PORTAL_SWITCHES.map((item) => (
               <Link
                 key={item.role}
@@ -129,18 +217,154 @@ export function PortalShell({
         </main>
 
         {mobileBarItems && onNavSelect ? (
-          <nav className={styles.mobileBottomBar} aria-label="Mobile navigation">
-            {mobileBarItems.map((item) => (
+          <>
+            <nav
+              className={styles.mobileBottomBar}
+              aria-label="Mobile navigation"
+            >
+              {mobileBarItems.slice(0, 4).map((item) => (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={() => {
+                    setSheetOpen(false);
+                    onNavSelect(item.href);
+                  }}
+                  className={`${styles.mobileBarBtn} ${
+                    item.active ? styles.mobileBarBtnActive : ""
+                  }`}
+                >
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 20 }}
+                    aria-hidden="true"
+                  >
+                    {getNavIcon(item.href)}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
               <button
-                key={item.href}
                 type="button"
-                onClick={() => onNavSelect(item.href)}
-                className={`${styles.mobileBarBtn} ${item.active ? styles.mobileBarBtnActive : ""}`}
+                aria-expanded={sheetOpen}
+                aria-controls="portal-mobile-sheet"
+                onClick={() => setSheetOpen((prev) => !prev)}
+                className={`${styles.mobileBarBtn} ${
+                  sheetOpen ? styles.mobileBarBtnActive : ""
+                }`}
               >
-                {item.label}
+                <span
+                  className="material-symbols-outlined"
+                  style={{ fontSize: 20 }}
+                  aria-hidden="true"
+                >
+                  menu
+                </span>
+                <span>More</span>
               </button>
-            ))}
-          </nav>
+            </nav>
+
+            <div
+              className={`${styles.mobileSheetBackdrop} ${
+                sheetOpen ? styles.mobileSheetBackdropOpen : ""
+              }`}
+              aria-hidden="true"
+              onClick={() => setSheetOpen(false)}
+            />
+
+            <div
+              id="portal-mobile-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="All portal sections"
+              aria-hidden={!sheetOpen}
+              className={`${styles.mobileSheet} ${
+                sheetOpen ? styles.mobileSheetOpen : ""
+              }`}
+            >
+              <div className={styles.mobileSheetHeader}>
+                <span className={styles.mobileSheetTitle}>{title}</span>
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  onClick={() => setSheetOpen(false)}
+                  className={styles.mobileSheetClose}
+                >
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 20 }}
+                    aria-hidden="true"
+                  >
+                    close
+                  </span>
+                </button>
+              </div>
+              <div className={styles.mobileSheetList}>
+                {navItems.map((item) => (
+                  <button
+                    key={`sheet-${item.href}-${item.label}`}
+                    type="button"
+                    tabIndex={sheetOpen ? 0 : -1}
+                    onClick={() => {
+                      onNavSelect(item.href);
+                      setSheetOpen(false);
+                    }}
+                    className={`${styles.navItem} ${
+                      item.active ? styles.navItemActive : ""
+                    }`}
+                  >
+                    <span className={styles.navItemLeft}>
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: 19 }}
+                        aria-hidden="true"
+                      >
+                        {getNavIcon(item.href)}
+                      </span>
+                      <span>{item.label}</span>
+                    </span>
+                    {item.badge ? (
+                      <span className={`${styles.badge} ${styles.badgeSaffron}`}>
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+                <div className={styles.sidebarFooter}>
+                  <Link
+                    href="/"
+                    tabIndex={sheetOpen ? 0 : -1}
+                    onClick={() => setSheetOpen(false)}
+                    className={styles.signOutLink}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: 18 }}
+                      aria-hidden="true"
+                    >
+                      public
+                    </span>
+                    <span>Public Website</span>
+                  </Link>
+                  <button
+                    type="button"
+                    tabIndex={sheetOpen ? 0 : -1}
+                    onClick={handleSignOut}
+                    className={styles.signOutLink}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: 18 }}
+                      aria-hidden="true"
+                    >
+                      logout
+                    </span>
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
         ) : null}
       </div>
     </div>

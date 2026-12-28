@@ -42,22 +42,34 @@ export function HqCredentialsTab({ apiBase }: { apiBase: string }) {
         onSubmit={handleIssue}
         style={{ display: "grid", gap: "0.75rem", maxWidth: "460px" }}
       >
-        <input
-          required
-          className={styles.input}
-          placeholder="Enrollment UUID"
-          value={enrollmentId}
-          onChange={(e) => setEnrollmentId(e.target.value)}
-          aria-label="Enrollment UUID"
-        />
-        <input
-          required
-          className={styles.input}
-          placeholder="Award type (e.g. Completion)"
-          value={awardType}
-          onChange={(e) => setAwardType(e.target.value)}
-          aria-label="Award type"
-        />
+        <div style={{ display: "grid", gap: "0.35rem" }}>
+          <label htmlFor="cred-enrollment-id" className={styles.muted} style={{ fontWeight: 600 }}>
+            Enrollment UUID
+          </label>
+          <input
+            id="cred-enrollment-id"
+            name="enrollmentId"
+            required
+            className={styles.input}
+            placeholder="Enrollment UUID"
+            value={enrollmentId}
+            onChange={(e) => setEnrollmentId(e.target.value)}
+          />
+        </div>
+        <div style={{ display: "grid", gap: "0.35rem" }}>
+          <label htmlFor="cred-award-type" className={styles.muted} style={{ fontWeight: 600 }}>
+            Award Type
+          </label>
+          <input
+            id="cred-award-type"
+            name="awardType"
+            required
+            className={styles.input}
+            placeholder="Award type (e.g. Completion)"
+            value={awardType}
+            onChange={(e) => setAwardType(e.target.value)}
+          />
+        </div>
         <button type="submit" className={styles.btnPrimary}>
           Issue Certificate
         </button>

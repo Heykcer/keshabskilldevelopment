@@ -80,28 +80,40 @@ export function HqWorkforceTab({ apiBase }: { apiBase: string }) {
           onSubmit={handleCreate}
           style={{ display: "grid", gap: "0.75rem", maxWidth: "460px" }}
         >
-          <input
-            type="email"
-            required
-            placeholder="staff@ksdf.org"
-            className={styles.input}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-label="Staff email"
-          />
-          <select
-            className={styles.input}
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            aria-label="Staff role"
-          >
-            <option value="hq_academics">HQ Academics</option>
-            <option value="hq_exams">HQ Exams</option>
-            <option value="hq_credentials">HQ Credentials</option>
-            <option value="hq_operations">HQ Operations</option>
-            <option value="hq_hr">HQ HR</option>
-            <option value="hq_auditor">HQ Auditor</option>
-          </select>
+          <div style={{ display: "grid", gap: "0.35rem" }}>
+            <label htmlFor="wf-staff-email" className={styles.muted} style={{ fontWeight: 600 }}>
+              Staff Email
+            </label>
+            <input
+              id="wf-staff-email"
+              name="email"
+              type="email"
+              required
+              placeholder="staff@ksdf.org"
+              className={styles.input}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div style={{ display: "grid", gap: "0.35rem" }}>
+            <label htmlFor="wf-staff-role" className={styles.muted} style={{ fontWeight: 600 }}>
+              Assigned Role
+            </label>
+            <select
+              id="wf-staff-role"
+              name="role"
+              className={styles.input}
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value="hq_academics">HQ Academics</option>
+              <option value="hq_exams">HQ Exams</option>
+              <option value="hq_credentials">HQ Credentials</option>
+              <option value="hq_operations">HQ Operations</option>
+              <option value="hq_hr">HQ HR</option>
+              <option value="hq_auditor">HQ Auditor</option>
+            </select>
+          </div>
           <button type="submit" className={styles.btnPrimary}>
             Assign Role
           </button>

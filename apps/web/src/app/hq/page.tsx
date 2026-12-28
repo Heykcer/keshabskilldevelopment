@@ -134,7 +134,10 @@ export default function HqPortalPage() {
     <PortalShell
       role="hq"
       title="Head Office Portal"
-      subtitle={`Central Governance · ${role.replace("_", " ")}`}
+      subtitle={`Central Governance · ${role
+        .split("_")
+        .map((w) => (w === "hq" ? "HQ" : w.charAt(0).toUpperCase() + w.slice(1)))
+        .join(" ")}`}
       navItems={visibleTabs.map((t) => ({
         label: t.label,
         href: `#${t.id}`,
@@ -150,7 +153,7 @@ export default function HqPortalPage() {
     >
       {apiOffline && (
         <div className={styles.card} style={{ marginBottom: "1rem" }}>
-          <strong>API server offline</strong> — Start <code>npm run dev:api</code> to load live data.
+          <strong>Service temporarily unavailable</strong> — Unable to load live HQ data.
         </div>
       )}
 

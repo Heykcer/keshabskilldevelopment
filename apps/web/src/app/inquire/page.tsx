@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { GoldenHeroBand } from "@/components/public/GoldenHeroBand";
+import { MotionReveal } from "@/components/home/MotionReveal";
 import { COURSES, type DistrictName } from "@/data/publicCatalog";
-import styles from "./inquire.module.css";
+import homeStyles from "@/components/home/homepage.module.css";
+import styles from "@/components/public/innerPages.module.css";
 
 type EnquiryType = "Student" | "Partner";
 
@@ -12,16 +15,30 @@ interface FormErrors {
   fullName?: string;
   phone?: string;
   email?: string;
-  interest?: string;
 }
 
-const DISTRICTS: DistrictName[] = ["Jajpur", "Cuttack", "Bhubaneswar"];
+const CENTER_OPTIONS: Array<{ label: string; district: DistrictName }> = [
+  { label: "Jajpur — Bidapada Flagship Center", district: "Jajpur" },
+  { label: "Cuttack — Link Road Skill Hub", district: "Cuttack" },
+  { label: "Bhubaneswar — Saheed Nagar Center", district: "Bhubaneswar" },
+];
+
+const QUALIFICATIONS = [
+  "10th Pass / Matriculation",
+  "12th Pass / +2",
+  "ITI / Diploma",
+  "Graduate / Pursuing Degree",
+];
 
 export default function InquirePage() {
+  const fullNameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const [enquiryType, setEnquiryType] = useState<EnquiryType>("Student");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [qualification, setQualification] = useState(QUALIFICATIONS[1]);
   const [district, setDistrict] = useState<DistrictName>("Jajpur");
   const [interest, setInterest] = useState(COURSES[0].title);
   const [message, setMessage] = useState("");
@@ -31,21 +48,18 @@ export default function InquirePage() {
   const [submitted, setSubmitted] = useState(false);
 
   function validate(): FormErrors {
-    const nextErrors: FormErrors = {};
+    const next: FormErrors = {};
     if (fullName.trim().length < 2) {
-      nextErrors.fullName = "Please enter your full name (at least 2 characters).";
+      next.fullName = "Please enter your full name (at least 2 characters).";
     }
     const digitsOnly = phone.replace(/\D/g, "");
     if (digitsOnly.length < 10 || digitsOnly.length > 12) {
-      nextErrors.phone = "Please enter a valid 10-digit phone number.";
+      next.phone = "Please enter a valid 10-digit mobile number.";
     }
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      nextErrors.email = "Please enter a valid email address.";
+      next.email = "Please enter a valid email address.";
     }
-    if (!interest.trim()) {
-      nextErrors.interest = "Please select a program or partnership area.";
-    }
-    return nextErrors;
+    return next;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -53,6 +67,16 @@ export default function InquirePage() {
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      if (validationErrors.fullName) {
+        fullNameRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        fullNameRef.current?.focus({ preventScroll: true });
+      } else if (validationErrors.phone) {
+        phoneRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        phoneRef.current?.focus({ preventScroll: true });
+      } else if (validationErrors.email) {
+        emailRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        emailRef.current?.focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -61,8 +85,7 @@ export default function InquirePage() {
     setIsSubmitting(true);
 
     try {
-      const apiBase =
-        process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+      const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "";
       const response = await fetch(`${apiBase}/api/v1/inquiries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -71,6 +94,7 @@ export default function InquirePage() {
           fullName: fullName.trim(),
           phone: phone.trim(),
           email: email.trim(),
+          qualification,
           district,
           interest,
           message: message.trim(),
@@ -96,253 +120,396 @@ export default function InquirePage() {
     }
   }
 
-  function handleReset() {
-    setFullName("");
-    setPhone("");
-    setEmail("");
-    setMessage("");
-    setErrors({});
-    setSubmitted(false);
-  }
-
   return (
-    <div className={styles.page}>
+    <div className={homeStyles.page}>
       <Navbar />
-      <main className={styles.main}>
-        <section className={styles.hero}>
-          <div className={styles.container}>
-            <span className={styles.eyebrow}>Admissions &amp; Partnerships</span>
-            <h1 className={styles.title}>Inquire With KSDF</h1>
-            <p className={styles.subtitle}>
-              Whether you are a student looking for upcoming batch dates or an
-              organization exploring training partnerships, our team will
-              respond within one working day.
-            </p>
-          </div>
-        </section>
+      <main className={homeStyles.main}>
+        <GoldenHeroBand
+          kicker="Admissions & Student Counseling"
+          title={
+            <>
+              Start Your Skill Journey{" "}
+              <span className={styles.saffron}>Today.</span>
+            </>
+          }
+          lead="Submit your admission enquiry online. Our campus coordinator will call you within one working day to confirm batch availability and schedule a lab visit."
+          aside={
+            <div className={styles.heroCallCard}>
+              <span
+                className="material-symbols-outlined"
+                style={{ fontSize: 32, color: "#f58220" }}
+                aria-hidden="true"
+              >
+                call
+              </span>
+              <div>
+                <span className={styles.labelMonoTight} style={{ color: "#f58220" }}>
+                  Admissions Helpline
+                </span>
+                <p
+                  className={styles.titleMd}
+                  style={{
+                    color: "#ffffff",
+                    marginTop: 2,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  +91 6728 240 112
+                </p>
+                <p className={styles.bodySm} style={{ color: "#dbe1ff" }}>
+                  Mon–Sat · 9:00 AM – 6:00 PM
+                </p>
+              </div>
+            </div>
+          }
+        />
 
-        <section className={styles.formSection}>
-          <div className={`${styles.container} ${styles.layoutGrid}`}>
-            <div className={styles.card}>
-              {submitted ? (
-                <div className={styles.successBox}>
-                  <span className={styles.successBadge}>Enquiry Received</span>
-                  <h2 className={styles.successTitle}>
-                    Thank you, {fullName.trim()}!
-                  </h2>
-                  <p className={styles.successText}>
-                    Your {enquiryType.toLowerCase()} enquiry for{" "}
-                    <strong>{interest}</strong> ({district} center) has been
-                    recorded. A KSDF counselor will reach out to{" "}
-                    <strong>{phone.trim()}</strong> shortly.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className={styles.resetBtn}
-                  >
-                    Submit Another Enquiry
-                  </button>
+        <section className={styles.sectionSurface}>
+          <div className={`${styles.container} ${styles.inquireGrid}`}>
+            {/* Left: Admission Enquiry Form */}
+            <MotionReveal variant="up" className={styles.formCard}>
+              <div className={styles.formHeader}>
+                <span className={styles.labelMono} style={{ color: "#964900" }}>
+                  {enquiryType === "Partner" ? "Partnership Desk" : "Application Form"}
+                </span>
+                <h2 className={styles.headlineLg}>
+                  {enquiryType === "Partner"
+                    ? "Partnership Enquiry"
+                    : "Admission Enquiry"}
+                </h2>
+                <p className={styles.bodyMd} style={{ color: "#45464f" }}>
+                  {enquiryType === "Partner"
+                    ? "Tell us about your organization, training center proposal, or hiring collaboration."
+                    : "Fill in your details below. No application fee is charged for counseling or campus visits."}
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} noValidate className={styles.formGrid}>
+                <div className={`${styles.formField} ${styles.formFieldFull}`}>
+                  <span className={styles.formLabel}>I am inquiring as a</span>
+                  <div className={styles.toggleRow} role="group" aria-label="Enquiry type">
+                    {(["Student", "Partner"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-pressed={enquiryType === t}
+                        onClick={() => {
+                          setEnquiryType(t);
+                          setQualification(
+                            t === "Partner"
+                              ? "Training Partner / Institute"
+                              : QUALIFICATIONS[1]
+                          );
+                        }}
+                        className={`${styles.toggleBtn} ${
+                          enquiryType === t ? styles.toggleBtnActive : ""
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ) : (
-                <form className={styles.form} onSubmit={handleSubmit} noValidate>
-                  <div className={styles.field}>
-                    <span className={styles.label}>I am inquiring as a</span>
-                    <div className={styles.typeToggle}>
-                      <button
-                        type="button"
-                        className={`${styles.typeBtn} ${
-                          enquiryType === "Student" ? styles.typeBtnActive : ""
-                        }`}
-                        onClick={() => {
-                          setEnquiryType("Student");
-                          setInterest(COURSES[0].title);
-                        }}
-                      >
-                        Student / Applicant
-                      </button>
-                      <button
-                        type="button"
-                        className={`${styles.typeBtn} ${
-                          enquiryType === "Partner" ? styles.typeBtnActive : ""
-                        }`}
-                        onClick={() => {
-                          setEnquiryType("Partner");
-                          setInterest("CSR / Institutional Partnership");
-                        }}
-                      >
-                        Partner / Employer
-                      </button>
-                    </div>
+
+                <div className={styles.formField}>
+                  <label htmlFor="full-name" className={styles.formLabel}>
+                    Full Name
+                  </label>
+                  <input
+                    ref={fullNameRef}
+                    id="full-name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Subham Mohanty"
+                    className={styles.formControl}
+                  />
+                  {errors.fullName ? (
+                    <p className={styles.formError}>{errors.fullName}</p>
+                  ) : null}
+                </div>
+
+                <div className={styles.formField}>
+                  <label htmlFor="phone" className={styles.formLabel}>
+                    Mobile Number
+                  </label>
+                  <input
+                    ref={phoneRef}
+                    id="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98610 00000"
+                    className={styles.formControl}
+                  />
+                  {errors.phone ? (
+                    <p className={styles.formError}>{errors.phone}</p>
+                  ) : null}
+                </div>
+
+                <div className={styles.formField}>
+                  <label htmlFor="email" className={styles.formLabel}>
+                    Email Address (Optional)
+                  </label>
+                  <input
+                    ref={emailRef}
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className={styles.formControl}
+                  />
+                  {errors.email ? (
+                    <p className={styles.formError}>{errors.email}</p>
+                  ) : null}
+                </div>
+
+                <div className={styles.formField}>
+                  <label htmlFor="education" className={styles.formLabel}>
+                    {enquiryType === "Partner"
+                      ? "Organization Type"
+                      : "Highest Qualification"}
+                  </label>
+                  <select
+                    id="education"
+                    value={qualification}
+                    onChange={(e) => setQualification(e.target.value)}
+                    className={styles.formControl}
+                  >
+                    {(enquiryType === "Partner"
+                      ? [
+                          "Training Partner / Institute",
+                          "Employer / MSME Recruiter",
+                          "CSR / NGO Foundation",
+                          "School / College",
+                        ]
+                      : QUALIFICATIONS
+                    ).map((q) => (
+                      <option key={q} value={q}>
+                        {q}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.formField}>
+                  <label htmlFor="course" className={styles.formLabel}>
+                    {enquiryType === "Partner"
+                      ? "Collaboration Track"
+                      : "Preferred Course"}
+                  </label>
+                  <select
+                    id="course"
+                    value={interest}
+                    onChange={(e) => setInterest(e.target.value)}
+                    className={styles.formControl}
+                  >
+                    {COURSES.map((c) => (
+                      <option key={c.slug} value={c.title}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.formField}>
+                  <label htmlFor="center" className={styles.formLabel}>
+                    Preferred Training Center
+                  </label>
+                  <select
+                    id="center"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value as DistrictName)}
+                    className={styles.formControl}
+                  >
+                    {CENTER_OPTIONS.map((c) => (
+                      <option key={c.district} value={c.district}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={`${styles.formField} ${styles.formFieldFull}`}>
+                  <label htmlFor="notes" className={styles.formLabel}>
+                    {enquiryType === "Partner"
+                      ? "Proposal Details or Questions"
+                      : "Preferred Batch Timing or Questions"}
+                  </label>
+                  <textarea
+                    id="notes"
+                    rows={3}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Morning or afternoon batch preference, or any questions for our counselors..."
+                    className={styles.formControl}
+                    style={{ minHeight: 96, resize: "vertical" }}
+                  />
+                </div>
+
+                {submitError ? (
+                  <div className={styles.errorAlert} role="alert">
+                    {submitError}
                   </div>
+                ) : null}
 
-                  <div className={styles.row}>
-                    <div className={styles.field}>
-                      <label htmlFor="fullName" className={styles.label}>
-                        Full Name *
-                      </label>
-                      <input
-                        id="fullName"
-                        type="text"
-                        className={styles.input}
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Subham Mohanty"
-                      />
-                      {errors.fullName && (
-                        <p className={styles.errorText}>{errors.fullName}</p>
-                      )}
-                    </div>
-
-                    <div className={styles.field}>
-                      <label htmlFor="phone" className={styles.label}>
-                        Phone Number *
-                      </label>
-                      <input
-                        id="phone"
-                        type="tel"
-                        className={styles.input}
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="e.g. 9876543210"
-                      />
-                      {errors.phone && (
-                        <p className={styles.errorText}>{errors.phone}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className={styles.row}>
-                    <div className={styles.field}>
-                      <label htmlFor="email" className={styles.label}>
-                        Email Address (Optional)
-                      </label>
-                      <input
-                        id="email"
-                        type="email"
-                        className={styles.input}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@example.com"
-                      />
-                      {errors.email && (
-                        <p className={styles.errorText}>{errors.email}</p>
-                      )}
-                    </div>
-
-                    <div className={styles.field}>
-                      <label htmlFor="district" className={styles.label}>
-                        Preferred Center District
-                      </label>
-                      <select
-                        id="district"
-                        className={styles.select}
-                        value={district}
-                        onChange={(e) =>
-                          setDistrict(e.target.value as DistrictName)
-                        }
-                      >
-                        {DISTRICTS.map((item) => (
-                          <option key={item} value={item}>
-                            {item}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className={styles.field}>
-                    <label htmlFor="interest" className={styles.label}>
-                      {enquiryType === "Student"
-                        ? "Program of Interest *"
-                        : "Partnership Area *"}
-                    </label>
-                    {enquiryType === "Student" ? (
-                      <select
-                        id="interest"
-                        className={styles.select}
-                        value={interest}
-                        onChange={(e) => setInterest(e.target.value)}
-                      >
-                        {COURSES.map((course) => (
-                          <option key={course.slug} value={course.title}>
-                            {course.title} ({course.category})
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <select
-                        id="interest"
-                        className={styles.select}
-                        value={interest}
-                        onChange={(e) => setInterest(e.target.value)}
-                      >
-                        <option value="CSR / Institutional Partnership">
-                          CSR / Institutional Partnership
-                        </option>
-                        <option value="Campus Hiring & Placements">
-                          Campus Hiring &amp; Placements
-                        </option>
-                        <option value="Equipment / Lab Sponsorship">
-                          Equipment / Lab Sponsorship
-                        </option>
-                      </select>
-                    )}
-                    {errors.interest && (
-                      <p className={styles.errorText}>{errors.interest}</p>
-                    )}
-                  </div>
-
-                  <div className={styles.field}>
-                    <label htmlFor="message" className={styles.label}>
-                      Questions or Notes (Optional)
-                    </label>
-                    <textarea
-                      id="message"
-                      rows={4}
-                      className={styles.textarea}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Share your preferred batch timing, educational background, or partnership goals."
-                    />
-                  </div>
-
-                  {submitError && (
-                    <p className={styles.errorText}>{submitError}</p>
-                  )}
-
+                <div className={styles.formSubmitRow}>
+                  <span className={styles.bodySm} style={{ color: "#45464f" }}>
+                    Response within 24 working hours.
+                  </span>
                   <button
                     type="submit"
-                    className={styles.submitBtn}
                     disabled={isSubmitting}
+                    className={styles.btnNavy}
+                    style={{ padding: "14px 32px" }}
                   >
-                    {isSubmitting ? "Submitting..." : "Submit Enquiry"}
+                    <span>
+                      {isSubmitting
+                        ? "Submitting..."
+                        : enquiryType === "Partner"
+                        ? "Submit Partnership Enquiry"
+                        : "Submit Admission Enquiry"}
+                    </span>
+                    <span
+                      className={`material-symbols-outlined ${styles.arrowIcon}`}
+                      style={{ fontSize: 18 }}
+                      aria-hidden="true"
+                    >
+                      arrow_forward
+                    </span>
                   </button>
-                </form>
-              )}
-            </div>
+                </div>
+              </form>
 
-            <aside className={styles.infoCard}>
-              <h2 className={styles.infoTitle}>What Happens Next?</h2>
-              <p className={styles.infoText}>
-                Our admissions and partnerships desk reviews every enquiry
-                personally.
-              </p>
-              <ul className={styles.infoList}>
-                <li>
-                  <strong>Counseling Call:</strong> A center coordinator
-                  confirms eligibility and upcoming batch dates.
-                </li>
-                <li>
-                  <strong>Center Visit:</strong> You can tour the lab facilities
-                  in Jajpur, Cuttack, or Bhubaneswar.
-                </li>
-                <li>
-                  <strong>Enrollment:</strong> Complete document verification
-                  and reserve your seat.
-                </li>
-              </ul>
-            </aside>
+              {submitted ? (
+                <div className={styles.successAlert} role="status">
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 24, color: "#056e00" }}
+                    aria-hidden="true"
+                  >
+                    check_circle
+                  </span>
+                  <div>
+                    <h3
+                      className={styles.titleMd}
+                      style={{ color: "#012200" }}
+                    >
+                      Enquiry Recorded
+                    </h3>
+                    <p
+                      className={styles.bodyMd}
+                      style={{ color: "#012200", marginTop: 4 }}
+                    >
+                      Thank you, {fullName.trim()}! Our admissions desk will
+                      contact {phone.trim()} shortly to confirm your counseling
+                      slot.
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </MotionReveal>
+
+            {/* Right: Simple 3-Step Enrollment & Flagship Campus */}
+            <div className={styles.sideCol}>
+              <MotionReveal variant="up" delayMs={70} className={styles.stepsCard}>
+                <span className={styles.labelMono} style={{ color: "#964900" }}>
+                  What Happens Next
+                </span>
+                <h2 className={styles.headlineMd}>Simple 3-Step Enrollment</h2>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 16,
+                    paddingTop: 8,
+                  }}
+                >
+                  <div className={styles.stepItem}>
+                    <span
+                      className={styles.stepCircle}
+                      style={{ background: "#0b1f4d", color: "#ffffff" }}
+                    >
+                      01
+                    </span>
+                    <div>
+                      <h3 className={styles.titleMd}>Counseling Call</h3>
+                      <p className={styles.bodySm} style={{ color: "#45464f" }}>
+                        We match your goals and schedule to the right skill
+                        track and batch.
+                      </p>
+                    </div>
+                  </div>
+                  <div className={styles.stepItem}>
+                    <span
+                      className={styles.stepCircle}
+                      style={{ background: "#f58220", color: "#0b1f4d" }}
+                    >
+                      02
+                    </span>
+                    <div>
+                      <h3 className={styles.titleMd}>Campus &amp; Lab Tour</h3>
+                      <p className={styles.bodySm} style={{ color: "#45464f" }}>
+                        Inspect our computer workstations, IoT benches, and
+                        solar rigs in person.
+                      </p>
+                    </div>
+                  </div>
+                  <div className={styles.stepItem}>
+                    <span
+                      className={styles.stepCircle}
+                      style={{ background: "#056e00", color: "#ffffff" }}
+                    >
+                      03
+                    </span>
+                    <div>
+                      <h3 className={styles.titleMd}>Batch Registration</h3>
+                      <p className={styles.bodySm} style={{ color: "#45464f" }}>
+                        Bring Aadhaar ID and marksheet copies to confirm your
+                        seat.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </MotionReveal>
+
+              <MotionReveal
+                variant="scale"
+                delayMs={130}
+                className={styles.campusMiniCard}
+              >
+                <img
+                  src="/images/stitch/center_jajpur_campus.jpg"
+                  alt="KSDF Bidapada Flagship Campus in Jajpur, Odisha"
+                  className={styles.campusMiniImg}
+                />
+                <div className={styles.campusMiniBody}>
+                  <span
+                    className={styles.labelMonoTight}
+                    style={{ color: "#056e00" }}
+                  >
+                    Flagship Campus
+                  </span>
+                  <h3 className={styles.headlineSm}>KSDF Bidapada, Jajpur</h3>
+                  <p className={styles.bodySm} style={{ color: "#45464f" }}>
+                    At-Bidapada, PO-Sayedpur, PS-Binjharpur, Jajpur, Odisha
+                    755027
+                  </p>
+                  <p
+                    className={styles.labelMonoTight}
+                    style={{ color: "#0b1f4d", paddingTop: 4 }}
+                  >
+                    +91 6728 240 112 · info@keshabskill.org
+                  </p>
+                </div>
+              </MotionReveal>
+            </div>
           </div>
         </section>
       </main>

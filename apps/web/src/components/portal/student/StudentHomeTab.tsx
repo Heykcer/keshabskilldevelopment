@@ -29,7 +29,10 @@ export function StudentHomeTab({
             className={styles.btnAccent}
             onClick={() => onNavigate(enrollmentsCount > 0 ? "schedule" : "applications")}
           >
-            {enrollmentsCount > 0 ? "View Schedule →" : "Track Applications →"}
+            <span>{enrollmentsCount > 0 ? "View Schedule" : "Track Applications"}</span>
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
+              arrow_forward
+            </span>
           </button>
           <button
             type="button"

@@ -2,15 +2,16 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { COURSES, type CourseCategory } from "@/data/publicCatalog";
-import styles from "./courses.module.css";
-
-type PublicCourse = (typeof COURSES)[number];
+import { GoldenHeroBand } from "@/components/public/GoldenHeroBand";
+import { CoursesCatalogClient } from "@/components/public/CoursesCatalogClient";
+import { COURSES, type CourseCategory, type CourseItem } from "@/data/publicCatalog";
+import homeStyles from "@/components/home/homepage.module.css";
+import styles from "@/components/public/innerPages.module.css";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
 
-async function getCourses(): Promise<PublicCourse[]> {
+async function getCourses(): Promise<CourseItem[]> {
   try {
     const res = await fetch(`${API_BASE}/api/v1/public/courses`, {
       cache: "no-store",
@@ -35,7 +36,6 @@ async function getCourses(): Promise<PublicCourse[]> {
           syllabus: [],
           eligibility: "Open to all learners",
           certification: "KSDF Verified Certificate",
-          image: "/images/courses/digital.jpg",
         }
       );
     });
@@ -44,7 +44,7 @@ async function getCourses(): Promise<PublicCourse[]> {
   }
 }
 
-const CATEGORIES: Array<"All" | CourseCategory> = [
+const VALID_CATEGORIES: Array<"All" | CourseCategory> = [
   "All",
   "Digital",
   "Electronics",
@@ -55,103 +55,99 @@ interface CoursesPageProps {
   searchParams: Promise<{ category?: string }>;
 }
 
-async function CoursesCatalog({ searchParams }: CoursesPageProps) {
+async function CoursesCatalogLoader({ searchParams }: CoursesPageProps) {
   const params = await searchParams;
   const rawCategory = params.category ?? "All";
-  const activeCategory: "All" | CourseCategory = CATEGORIES.includes(
+  const initialCategory: "All" | CourseCategory = VALID_CATEGORIES.includes(
     rawCategory as "All" | CourseCategory
   )
     ? (rawCategory as "All" | CourseCategory)
     : "All";
 
-  const allCourses = await getCourses();
-  const filteredCourses =
-    activeCategory === "All"
-      ? allCourses
-      : allCourses.filter((course) => course.category === activeCategory);
-
+  const courses = await getCourses();
   return (
-    <div className={styles.container}>
-      <div className={styles.filterBar}>
-        <nav className={styles.filterLinks} aria-label="Course categories">
-          {CATEGORIES.map((category) => {
-            const isActive = activeCategory === category;
-            const href =
-              category === "All"
-                ? "/courses"
-                : `/courses?category=${encodeURIComponent(category)}`;
-            return (
-              <Link
-                key={category}
-                href={href}
-                className={`${styles.filterLink} ${
-                  isActive ? styles.filterLinkActive : ""
-                }`}
-              >
-                {category}
-              </Link>
-            );
-          })}
-        </nav>
-        <p className={styles.resultCount}>
-          Showing {filteredCourses.length}{" "}
-          {filteredCourses.length === 1 ? "program" : "programs"}
-        </p>
-      </div>
-
-      <div className={styles.grid}>
-        {filteredCourses.map((course) => (
-          <article key={course.slug} className={styles.card}>
-            <div className={styles.cardTop}>
-              <span className={styles.badge}>{course.category}</span>
-              <h2 className={styles.cardTitle}>{course.title}</h2>
-              <p className={styles.cardSummary}>{course.summary}</p>
-            </div>
-
-            <div>
-              <div className={styles.metaRow}>
-                <span className={styles.metaItem}>{course.duration}</span>
-                <span>·</span>
-                <span className={styles.metaItem}>{course.mode}</span>
-                <span>·</span>
-                <span>{course.level}</span>
-              </div>
-            </div>
-
-            <Link
-              href={`/courses/${course.slug}`}
-              className={styles.cardLink}
-            >
-              View Syllabus &amp; Details →
-            </Link>
-          </article>
-        ))}
-      </div>
-    </div>
+    <CoursesCatalogClient
+      courses={courses}
+      initialCategory={initialCategory}
+    />
   );
 }
 
 export default function CoursesPage({ searchParams }: CoursesPageProps) {
   return (
-    <div className={styles.page}>
+    <div className={homeStyles.page}>
       <Navbar />
-      <main className={styles.main}>
-        <section className={styles.hero}>
-          <div className={styles.container}>
-            <span className={styles.eyebrow}>KSDF Course Catalog</span>
-            <h1 className={styles.title}>Practical, Job-Ready Skill Programs</h1>
-            <p className={styles.subtitle}>
-              Explore industry-aligned training across Digital, Electronics, and
-              Business tracks. Every program includes hands-on lab practice and
-              placement guidance.
-            </p>
-          </div>
-        </section>
+      <main className={homeStyles.main}>
+        <GoldenHeroBand
+          kicker="KSDF Course Catalog · 2026 Admissions Open"
+          title={
+            <>
+              Practical Programs Built for{" "}
+              <span className={styles.saffron}>Real Careers.</span>
+            </>
+          }
+          lead="Explore structured classroom and lab tracks across Digital, Electronics, and Business. Every program combines hands-on equipment practice with QR-verified assessment."
+          aside={
+            <div className={styles.heroStatGrid2}>
+              <div className={styles.heroStatCardSm}>
+                <span className={styles.heroStatNum} style={{ color: "#f58220" }}>
+                  6
+                </span>
+                <p
+                  className={styles.bodySm}
+                  style={{ color: "#dbe1ff", marginTop: 2 }}
+                >
+                  Active Skill Programs
+                </p>
+              </div>
+              <div className={styles.heroStatCardSm}>
+                <span className={styles.heroStatNum} style={{ color: "#cbffb8" }}>
+                  6–16 Wks
+                </span>
+                <p
+                  className={styles.bodySm}
+                  style={{ color: "#dbe1ff", marginTop: 2 }}
+                >
+                  Flexible Batch Durations
+                </p>
+              </div>
+            </div>
+          }
+        />
 
-        <section className={styles.catalogSection}>
-          <Suspense fallback={<div className={styles.container}>Loading courses...</div>}>
-            <CoursesCatalog searchParams={searchParams} />
-          </Suspense>
+        <Suspense
+          fallback={<CoursesCatalogClient courses={COURSES} initialCategory="All" />}
+        >
+          <CoursesCatalogLoader searchParams={searchParams} />
+        </Suspense>
+
+        {/* COUNSELING CTA BAND */}
+        <section className={styles.sectionNavy}>
+          <div className={`${styles.container} ${styles.counselingBanner}`}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 672 }}>
+              <span className={styles.labelMono} style={{ color: "#f58220" }}>
+                Not Sure Which Track Fits?
+              </span>
+              <h2 className={styles.headlineLg} style={{ color: "#ffffff" }}>
+                Speak With a KSDF Academic Counselor
+              </h2>
+              <p className={styles.bodyMd} style={{ color: "#dbe1ff" }}>
+                Visit our Bidapada, Cuttack, or Bhubaneswar centers or submit an
+                admission enquiry for free guidance on batch timings and
+                prerequisites.
+              </p>
+            </div>
+            <Link href="/inquire" className={styles.btnSaffron}>
+              <span>Request Counseling</span>
+              <span
+                className={`material-symbols-outlined ${styles.arrowIcon}`}
+                style={{ fontSize: 18 }}
+                aria-hidden="true"
+              >
+                arrow_forward
+              </span>
+            </Link>
+          </div>
         </section>
       </main>
       <Footer />

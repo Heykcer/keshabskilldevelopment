@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import styles from "./login.module.css";
@@ -20,6 +21,7 @@ interface AuthAccount {
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [account, setAccount] = useState<AuthAccount | null>(null);
@@ -32,9 +34,7 @@ export default function LoginPage() {
     try {
       const loginResponse = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ email, password }),
       });
@@ -69,9 +69,7 @@ export default function LoginPage() {
         data?: AuthAccount;
       } & AuthAccount;
 
-      const resolvedAccount: AuthAccount =
-        meData.user ?? meData.data ?? meData;
-
+      const resolvedAccount: AuthAccount = meData.user ?? meData.data ?? meData;
       setAccount(resolvedAccount);
     } catch (err) {
       setError(
@@ -82,6 +80,19 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleSignOut() {
+    try {
+      await fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Proceed to clear local UI state
+    }
+    setAccount(null);
+    setPassword("");
   }
 
   const displayName =
@@ -95,93 +106,296 @@ export default function LoginPage() {
       <Navbar />
 
       <main className={styles.main}>
-        <section className={styles.card} aria-labelledby="login-heading">
-          <p className={styles.eyebrow}>KSDF Portal</p>
-          <h1 id="login-heading" className={styles.title}>
-            {account ? "Signed in" : "Sign in to your account"}
-          </h1>
-          <p className={styles.subtitle}>
-            {account
-              ? "Your session is active."
-              : "Access the Keshab Skill Development Foundation operations and learning portal."}
-          </p>
-
-          {account ? (
-            <div className={styles.accountBox}>
-              <span className={styles.successBadge}>Authenticated</span>
-              <div className={styles.accountDetails}>
-                <div className={styles.accountRow}>
-                  <span className={styles.accountKey}>Account</span>
-                  <span className={styles.accountValue}>{displayName}</span>
+        <div className={styles.authShell}>
+          {/* Left Golden Horizon Navy Panel */}
+          <aside className={styles.brandPanel} aria-label="KSDF Portal overview">
+            <div className={styles.brandPanelTop}>
+              <div className={styles.brandRow}>
+                <img
+                  src="/images/stitch/company-original-logo-1df8b0.jpg"
+                  alt="Keshab Skill Development Foundation Logo"
+                  className={styles.brandLogo}
+                />
+                <div>
+                  <div className={styles.brandName}>
+                    Keshab Skill Development
+                  </div>
+                  <div className={styles.brandMotto}>
+                    Empower · Educate · Evolve
+                  </div>
                 </div>
-                {account.email && (
-                  <div className={styles.accountRow}>
-                    <span className={styles.accountKey}>Email</span>
-                    <span className={styles.accountValue}>{account.email}</span>
-                  </div>
-                )}
-                {displayRoles && (
-                  <div className={styles.accountRow}>
-                    <span className={styles.accountKey}>Role</span>
-                    <span className={styles.accountValue}>{displayRoles}</span>
-                  </div>
-                )}
+              </div>
+
+              <p className={styles.brandKicker}>Unified KSDF Workspace</p>
+              <h2 className={styles.brandHeadline}>
+                Your Portal.
+                <br />
+                Your Progress.
+                <br />
+                <span style={{ color: "#f58220" }}>One Access.</span>
+              </h2>
+              <p className={styles.brandLead}>
+                Secure access for learners, branch staff, trainers, and Head
+                Office teams across Odisha.
+              </p>
+            </div>
+
+            <div className={styles.brandFeatureList}>
+              <div className={styles.brandFeatureItem}>
+                <span
+                  className="material-symbols-outlined"
+                  style={{ fontSize: 18, color: "#f58220" }}
+                  aria-hidden="true"
+                >
+                  school
+                </span>
+                <span>Track classes, attendance &amp; published results</span>
+              </div>
+              <div className={styles.brandFeatureItem}>
+                <span
+                  className="material-symbols-outlined"
+                  style={{ fontSize: 18, color: "#cbffb8" }}
+                  aria-hidden="true"
+                >
+                  verified
+                </span>
+                <span>Download QR-verified KSDF certificates</span>
+              </div>
+              <div className={styles.brandFeatureItem}>
+                <span
+                  className="material-symbols-outlined"
+                  style={{ fontSize: 18, color: "#dbe1ff" }}
+                  aria-hidden="true"
+                >
+                  admin_panel_settings
+                </span>
+                <span>Role-scoped Branch &amp; Head Office operations</span>
               </div>
             </div>
-          ) : (
-            <form className={styles.form} onSubmit={handleSubmit} noValidate>
-              {error && (
-                <div className={styles.errorBox} role="alert">
-                  {error}
+
+            <svg
+              className={styles.brandAccentSvg}
+              viewBox="0 0 480 44"
+              fill="none"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 32 L210 32 L250 10 L480 10"
+                stroke="#F58220"
+                strokeWidth="2.5"
+              />
+              <path
+                d="M204 38 L246 16 L380 16"
+                stroke="#138808"
+                strokeWidth="1.8"
+                strokeOpacity="0.85"
+              />
+            </svg>
+          </aside>
+
+          {/* Right Sign-in / Authenticated Panel */}
+          <section className={styles.formPanel} aria-labelledby="login-heading">
+            <p className={styles.eyebrow}>KSDF Portal</p>
+            <h1 id="login-heading" className={styles.title}>
+              {account ? "Welcome back" : "Sign in to your account"}
+            </h1>
+            <p className={styles.subtitle}>
+              {account
+                ? "Your session is active. Choose a workspace below."
+                : "Enter your registered email and password to continue."}
+            </p>
+
+            {account ? (
+              <div className={styles.accountBox}>
+                <span className={styles.successBadge}>
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 14 }}
+                    aria-hidden="true"
+                  >
+                    check_circle
+                  </span>
+                  Authenticated
+                </span>
+
+                <div className={styles.accountDetails}>
+                  <div className={styles.accountRow}>
+                    <span className={styles.accountKey}>Account</span>
+                    <span className={styles.accountValue}>{displayName}</span>
+                  </div>
+                  {account.email && (
+                    <div className={styles.accountRow}>
+                      <span className={styles.accountKey}>Email</span>
+                      <span className={styles.accountValue}>{account.email}</span>
+                    </div>
+                  )}
+                  {displayRoles && (
+                    <div className={styles.accountRow}>
+                      <span className={styles.accountKey}>Role</span>
+                      <span className={styles.accountValue}>{displayRoles}</span>
+                    </div>
+                  )}
                 </div>
-              )}
 
-              <div className={styles.field}>
-                <label htmlFor="email" className={styles.label}>
-                  Email address
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={loading}
-                  placeholder="you@ksdf.org"
-                  className={styles.input}
-                />
+                <div className={styles.portalLinksGrid}>
+                  <Link href="/student" className={styles.portalJumpBtn}>
+                    <span>Open Student Portal</span>
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: 18 }}
+                      aria-hidden="true"
+                    >
+                      arrow_forward
+                    </span>
+                  </Link>
+                  <Link
+                    href="/branch"
+                    className={`${styles.portalJumpBtn} ${styles.portalJumpBtnSecondary}`}
+                  >
+                    <span>Open Branch Portal</span>
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: 18 }}
+                      aria-hidden="true"
+                    >
+                      arrow_forward
+                    </span>
+                  </Link>
+                  <Link
+                    href="/hq"
+                    className={`${styles.portalJumpBtn} ${styles.portalJumpBtnSecondary}`}
+                  >
+                    <span>Open Head Office Portal</span>
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: 18 }}
+                      aria-hidden="true"
+                    >
+                      arrow_forward
+                    </span>
+                  </Link>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className={styles.signOutBtn}
+                >
+                  Sign out
+                </button>
               </div>
+            ) : (
+              <>
+                <form className={styles.form} onSubmit={handleSubmit} noValidate>
+                  {error && (
+                    <div className={styles.errorBox} role="alert">
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: 18, flexShrink: 0 }}
+                        aria-hidden="true"
+                      >
+                        error
+                      </span>
+                      <span>{error}</span>
+                    </div>
+                  )}
 
-              <div className={styles.field}>
-                <label htmlFor="password" className={styles.label}>
-                  Password
-                </label>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={loading}
-                  placeholder="Enter your password"
-                  className={styles.input}
-                />
-              </div>
+                  <div className={styles.field}>
+                    <label htmlFor="email" className={styles.label}>
+                      Email address
+                    </label>
+                    <div className={styles.inputWrap}>
+                      <span
+                        className={`material-symbols-outlined ${styles.inputIcon}`}
+                        aria-hidden="true"
+                      >
+                        mail
+                      </span>
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={loading}
+                        placeholder="you@ksdf.org"
+                        className={styles.input}
+                      />
+                    </div>
+                  </div>
 
-              <button
-                type="submit"
-                disabled={loading || !email || !password}
-                className={styles.submitBtn}
-              >
-                {loading ? "Signing in..." : "Sign in"}
-              </button>
-            </form>
-          )}
-        </section>
+                  <div className={styles.field}>
+                    <label htmlFor="password" className={styles.label}>
+                      Password
+                    </label>
+                    <div className={styles.inputWrap}>
+                      <span
+                        className={`material-symbols-outlined ${styles.inputIcon}`}
+                        aria-hidden="true"
+                      >
+                        lock
+                      </span>
+                      <input
+                        id="password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={loading}
+                        placeholder="Enter your password"
+                        className={`${styles.input} ${styles.inputWithToggle}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        className={styles.togglePwBtn}
+                      >
+                        <span
+                          className="material-symbols-outlined"
+                          style={{ fontSize: 20 }}
+                          aria-hidden="true"
+                        >
+                          {showPassword ? "visibility_off" : "visibility"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading || !email || !password}
+                    className={styles.submitBtn}
+                  >
+                    <span>{loading ? "Signing in..." : "Sign in"}</span>
+                    {!loading ? (
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: 18 }}
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    ) : null}
+                  </button>
+                </form>
+
+                <p className={styles.helpNote}>
+                  <span>New learner looking to enroll?</span>
+                  <Link href="/inquire" className={styles.helpLink}>
+                    Admission Enquiry →
+                  </Link>
+                </p>
+              </>
+            )}
+          </section>
+        </div>
       </main>
 
       <Footer />
