@@ -1,16 +1,19 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { GoldenHeroBand } from "@/components/public/GoldenHeroBand";
+import {
+  CentersDirectoryClient,
+  type CenterDirectoryItem,
+} from "@/components/public/CentersDirectoryClient";
 import { CENTERS, type DistrictName } from "@/data/publicCatalog";
-import styles from "./centers.module.css";
-
-type PublicCenter = (typeof CENTERS)[number];
+import homeStyles from "@/components/home/homepage.module.css";
+import styles from "@/components/public/innerPages.module.css";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
 
-async function getCenters(): Promise<PublicCenter[]> {
+async function getCenters(): Promise<CenterDirectoryItem[]> {
   try {
     const res = await fetch(`${API_BASE}/api/v1/public/centers`, {
       cache: "no-store",
@@ -36,7 +39,7 @@ async function getCenters(): Promise<PublicCenter[]> {
           name: c.name,
           status: c.admission_enabled ? "Admissions Open" : "Enquiry Open",
           address: `${c.code} · Odisha`,
-          phone: "+91 00000 00000",
+          phone: "+91 6728 240 112",
           hours: "Mon–Sat · 9:00 AM – 6:00 PM",
           facilities: [],
           programs: [],
@@ -48,7 +51,7 @@ async function getCenters(): Promise<PublicCenter[]> {
   }
 }
 
-const DISTRICTS: Array<"All" | DistrictName> = [
+const VALID_DISTRICTS: Array<"All" | DistrictName> = [
   "All",
   "Jajpur",
   "Cuttack",
@@ -59,106 +62,64 @@ interface CentersPageProps {
   searchParams: Promise<{ district?: string }>;
 }
 
-async function CentersDirectory({ searchParams }: CentersPageProps) {
+async function CentersDirectoryLoader({ searchParams }: CentersPageProps) {
   const params = await searchParams;
   const rawDistrict = params.district ?? "All";
-  const activeDistrict: "All" | DistrictName = DISTRICTS.includes(
+  const initialDistrict: "All" | DistrictName = VALID_DISTRICTS.includes(
     rawDistrict as "All" | DistrictName
   )
     ? (rawDistrict as "All" | DistrictName)
     : "All";
 
-  const allCenters = await getCenters();
-  const filteredCenters =
-    activeDistrict === "All"
-      ? allCenters
-      : allCenters.filter((center) => center.district === activeDistrict);
-
+  const centers = await getCenters();
   return (
-    <div className={styles.container}>
-      <div className={styles.filterBar}>
-        <nav className={styles.filterLinks} aria-label="District filter">
-          {DISTRICTS.map((district) => {
-            const isActive = activeDistrict === district;
-            const href =
-              district === "All"
-                ? "/centers"
-                : `/centers?district=${encodeURIComponent(district)}`;
-            return (
-              <Link
-                key={district}
-                href={href}
-                className={`${styles.filterLink} ${
-                  isActive ? styles.filterLinkActive : ""
-                }`}
-              >
-                {district}
-              </Link>
-            );
-          })}
-        </nav>
-        <p className={styles.resultCount}>
-          Showing {filteredCenters.length}{" "}
-          {filteredCenters.length === 1 ? "center" : "centers"}
-        </p>
-      </div>
-
-      <div className={styles.grid}>
-        {filteredCenters.map((center) => (
-          <article key={center.id} className={styles.card}>
-            <div>
-              <span className={styles.districtBadge}>{center.district}</span>
-              <h2 className={styles.cardTitle}>{center.name}</h2>
-              <p className={styles.address}>{center.address}</p>
-              <p className={styles.infoLine}>
-                <strong>Phone:</strong> {center.phone}
-              </p>
-              <p className={styles.infoLine}>
-                <strong>Hours:</strong> {center.hours}
-              </p>
-
-              <div className={styles.tagGroup}>
-                {center.facilities.map((facility) => (
-                  <span key={facility} className={styles.tag}>
-                    {facility}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <Link href="/inquire" className={styles.cardLink}>
-              Book a Center Visit →
-            </Link>
-          </article>
-        ))}
-      </div>
-    </div>
+    <CentersDirectoryClient
+      centers={centers}
+      initialDistrict={initialDistrict}
+    />
   );
 }
 
 export default function CentersPage({ searchParams }: CentersPageProps) {
   return (
-    <div className={styles.page}>
+    <div className={homeStyles.page}>
       <Navbar />
-      <main className={styles.main}>
-        <section className={styles.hero}>
-          <div className={styles.container}>
-            <span className={styles.eyebrow}>Training Centers</span>
-            <h1 className={styles.title}>
-              Labs &amp; Counseling Hubs Across Odisha
-            </h1>
-            <p className={styles.subtitle}>
-              Visit a KSDF training center near you for hands-on lab access,
-              program counseling, and batch registration.
-            </p>
-          </div>
-        </section>
+      <main className={homeStyles.main}>
+        <GoldenHeroBand
+          kicker="Authorized Odisha Campuses"
+          title={
+            <>
+              Training Centers Across{" "}
+              <span className={styles.saffron}>Odisha.</span>
+            </>
+          }
+          lead="Visit our equipped campuses in Jajpur, Cuttack, and Bhubaneswar for morning or afternoon lab batches and academic counseling."
+          aside={
+            <div className={styles.heroStatCard}>
+              <span className={styles.labelMonoTight} style={{ color: "#f58220" }}>
+                Visiting Hours
+              </span>
+              <p
+                className={styles.titleMd}
+                style={{ color: "#ffffff", marginTop: 4 }}
+              >
+                Mon–Sat · 9:00 AM – 6:00 PM
+              </p>
+              <p
+                className={styles.bodySm}
+                style={{ color: "#dbe1ff", marginTop: 4 }}
+              >
+                Walk-in counseling available at all 3 centers.
+              </p>
+            </div>
+          }
+        />
 
-        <section className={styles.directorySection}>
-          <Suspense fallback={<div className={styles.container}>Loading centers...</div>}>
-            <CentersDirectory searchParams={searchParams} />
-          </Suspense>
-        </section>
+        <Suspense
+          fallback={<CentersDirectoryClient centers={CENTERS} initialDistrict="All" />}
+        >
+          <CentersDirectoryLoader searchParams={searchParams} />
+        </Suspense>
       </main>
       <Footer />
     </div>

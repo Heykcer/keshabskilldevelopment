@@ -146,7 +146,10 @@ export default function BranchPortalPage() {
     <PortalShell
       role="branch"
       title="Branch Portal"
-      subtitle={`${currentBranch?.name ?? "Center Operations"} · ${role.replace("_", " ")}`}
+      subtitle={`${currentBranch?.name ?? "Center Operations"} · ${role
+        .split("_")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ")}`}
       navItems={visibleTabs.map((t) => ({
         label: t.label,
         href: `#${t.id}`,
@@ -165,7 +168,7 @@ export default function BranchPortalPage() {
     >
       {apiOffline && (
         <div className={styles.card} style={{ marginBottom: "1rem" }}>
-          <strong>API server offline</strong> — Start <code>npm run dev:api</code> to load live data.
+          <strong>Service temporarily unavailable</strong> — Unable to load live branch data.
         </div>
       )}
 

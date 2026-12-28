@@ -1,73 +1,219 @@
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import styles from "@/components/home/homepage.module.css";
+import { MotionReveal } from "@/components/home/MotionReveal";
+import { GoldenHeroBand } from "@/components/public/GoldenHeroBand";
+import homeStyles from "@/components/home/homepage.module.css";
+import styles from "@/components/public/innerPages.module.css";
 
-const DIRECTORS = [
-  { name: "Debendra Nath Nayak", role: "Director", since: "Oct 15, 2026" },
-  { name: "Shabita Nayak", role: "Director", since: "Oct 15, 2026" },
-  { name: "Shaikh Arsil", role: "Director", since: "Oct 15, 2026" },
+const PILLARS = [
+  {
+    icon: "precision_manufacturing",
+    color: "#0b1f4d",
+    title: "100% Lab-First Instruction",
+    desc: "Learners build real web apps, wire solar inverters, solder sensor boards, and run Tally GST ledgers from week one.",
+    delay: 0,
+  },
+  {
+    icon: "supervisor_account",
+    color: "#964900",
+    title: "Practitioner Mentors",
+    desc: "Small batch sizes ensure trainers guide every student through safety checks, debugging, and interview preparation.",
+    delay: 70,
+  },
+  {
+    icon: "verified",
+    color: "#056e00",
+    title: "Transparent Verification",
+    desc: "Every graduate receives a tamper-evident, QR-verified KSDF completion certificate employers can check online.",
+    delay: 130,
+  },
 ];
 
 export default function AboutPage() {
   return (
-    <div className={styles.page}>
+    <div className={homeStyles.page}>
       <Navbar />
-      <main>
-        <section className={styles.section}>
-          <div className={styles.container}>
-            <div className={styles.sectionHeader}>
-              <div>
-                <h2>About Keshab Skill Development Foundation</h2>
-                <p>
-                  Non-Profit Company incorporated on October 15, 2026 (CIN: U85221OD2026NPL055882, ROC Cuttack).
-                </p>
-              </div>
-              <Link href="/inquire" className={styles.btnPrimary}>Contact Us</Link>
+      <main className={homeStyles.main}>
+        <GoldenHeroBand
+          kicker="About Keshab Skill Development Foundation"
+          title={
+            <>
+              Empowering Odisha’s Youth Through{" "}
+              <span className={styles.saffron}>Practical Mastery.</span>
+            </>
+          }
+          lead="Registered as a Non-Profit Company under ROC Cuttack (CIN: U85221OD2026NPL055882), KSDF bridges classroom theory and local industry employability with real lab training."
+          aside={
+            <div className={styles.heroStatCard}>
+              <span className={styles.labelMonoTight} style={{ color: "#f58220" }}>
+                Official Motto
+              </span>
+              <p
+                className={styles.headlineMd}
+                style={{ color: "#ffffff", marginTop: 4 }}
+              >
+                Empower · Educate · Evolve
+              </p>
+              <p
+                className={styles.bodySm}
+                style={{ color: "#dbe1ff", marginTop: 4 }}
+              >
+                At-Bidapada, Jajpur · Cuttack · Bhubaneswar
+              </p>
             </div>
+          }
+        />
 
-            <div className={styles.practiceGrid}>
-              <div className={styles.practiceMedia}>
+        {/* MISSION & WORKSHOP STORY */}
+        <section className={styles.sectionSurface}>
+          <div className={styles.container}>
+            <div className={styles.split12}>
+              <MotionReveal variant="scale" className={`${styles.col6} ${styles.mediaFrame}`}>
                 <img
-                  src="/images/practice-classroom.jpg"
-                  alt="KSDF practical training classroom"
-                  width={560}
-                  height={340}
+                  src="/images/stitch/practical_workshop_wide.jpg"
+                  alt="Students practicing electronics and solar installation in a KSDF workshop"
+                  className={styles.mediaImg384}
                 />
-              </div>
-              <div className={styles.card}>
-                <span className={styles.tag}>Our Mission</span>
-                <h3>Empower. Educate. Evolve.</h3>
-                <p>
-                  KSDF connects learners across Odisha with structured, hands-on
-                  vocational training, tracked attendance, standardized assessments,
-                  and QR-verifiable completion certificates.
+              </MotionReveal>
+
+              <MotionReveal variant="up" delayMs={80} className={`${styles.col6} ${styles.copyStack}`}>
+                <span className={styles.labelMono} style={{ color: "#964900" }}>
+                  Our Purpose
+                </span>
+                <h2 className={styles.displayMd}>
+                  Education That Goes Beyond the Classroom
+                </h2>
+                <p className={styles.bodyLg} style={{ color: "#45464f" }}>
+                  Too many graduates leave college without touching the tools
+                  employers use every day. At KSDF, every learner spends the
+                  majority of batch hours at dedicated computer workstations, IoT
+                  electronics benches, solar rooftop rigs, and mock retail
+                  counters.
                 </p>
-                <p>
-                  <strong>Registered Office:</strong> At-Bidapada, PO-Sayedpur,
-                  PS-Binjharpur, Jajpur, Odisha 755027, India.
-                </p>
-              </div>
+                <div className={styles.statsRow3}>
+                  <div>
+                    <span className={styles.headlineMd}>3+</span>
+                    <p
+                      className={styles.bodySm}
+                      style={{ color: "#45464f", marginTop: 2 }}
+                    >
+                      Core Skill Tracks
+                    </p>
+                  </div>
+                  <div>
+                    <span className={styles.headlineMd} style={{ color: "#964900" }}>
+                      3
+                    </span>
+                    <p
+                      className={styles.bodySm}
+                      style={{ color: "#45464f", marginTop: 2 }}
+                    >
+                      Odisha Centers
+                    </p>
+                  </div>
+                  <div>
+                    <span className={styles.headlineMd} style={{ color: "#056e00" }}>
+                      QR
+                    </span>
+                    <p
+                      className={styles.bodySm}
+                      style={{ color: "#45464f", marginTop: 2 }}
+                    >
+                      Verified Certificates
+                    </p>
+                  </div>
+                </div>
+              </MotionReveal>
             </div>
           </div>
         </section>
 
-        <section className={styles.sectionAlt}>
+        {/* CORE PILLARS */}
+        <section className={styles.sectionLow}>
           <div className={styles.container}>
-            <div className={styles.sectionHeader}>
-              <div>
-                <h2>Board of Directors</h2>
-                <p>Governance and leadership of KSDF.</p>
+            <MotionReveal variant="up">
+              <div style={{ maxWidth: 672, display: "flex", flexDirection: "column", gap: 8 }}>
+                <span className={styles.labelMono} style={{ color: "#964900" }}>
+                  Institutional Pillars
+                </span>
+                <h2 className={styles.displayMd}>
+                  How We Train &amp; Certify Learners
+                </h2>
               </div>
-            </div>
-            <div className={styles.grid3}>
-              {DIRECTORS.map((d) => (
-                <article key={d.name} className={styles.card}>
-                  <span className={styles.tag}>{d.role}</span>
-                  <h3>{d.name}</h3>
-                  <p>Appointed: {d.since}</p>
-                </article>
+            </MotionReveal>
+
+            <div className={styles.pillarsGrid}>
+              {PILLARS.map((pillar) => (
+                <MotionReveal
+                  key={pillar.title}
+                  variant="up"
+                  delayMs={pillar.delay}
+                  className={styles.pillarCard}
+                >
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: 30, color: pillar.color }}
+                    aria-hidden="true"
+                  >
+                    {pillar.icon}
+                  </span>
+                  <h3 className={styles.headlineSm}>{pillar.title}</h3>
+                  <p className={styles.bodyMd} style={{ color: "#45464f" }}>
+                    {pillar.desc}
+                  </p>
+                </MotionReveal>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* GOVERNANCE & PARTNERSHIPS */}
+        <section className={styles.sectionWhite}>
+          <div className={styles.container}>
+            <div className={styles.split12}>
+              <MotionReveal variant="up" className={`${styles.col7} ${styles.copyStack}`}>
+                <span className={styles.labelMono} style={{ color: "#964900" }}>
+                  Registered Non-Profit · Odisha
+                </span>
+                <h2 className={styles.headlineLg}>
+                  Built on Public Accountability &amp; Employer Trust
+                </h2>
+                <p className={styles.bodyMd} style={{ color: "#45464f" }}>
+                  Keshab Skill Development Foundation operates as a registered
+                  non-profit company (CIN: U85221OD2026NPL055882, ROC Cuttack)
+                  headquartered at Bidapada, Jajpur. We collaborate with local
+                  MSMEs, technical contractors, and community institutions to
+                  keep training accessible.
+                </p>
+                <div className={styles.btnRow}>
+                  <Link href="/partnerships" className={styles.btnNavy}>
+                    <span>Partner With Us</span>
+                    <span
+                      className={`material-symbols-outlined ${styles.arrowIcon}`}
+                      style={{ fontSize: 18 }}
+                      aria-hidden="true"
+                    >
+                      arrow_forward
+                    </span>
+                  </Link>
+                  <Link href="/verify" className={styles.btnOutlineNavy}>
+                    <span>Verify a Certificate</span>
+                  </Link>
+                </div>
+              </MotionReveal>
+
+              <MotionReveal
+                variant="scale"
+                delayMs={80}
+                className={`${styles.col5} ${styles.mediaFrame}`}
+              >
+                <img
+                  src="/images/stitch/about_classroom_lab.jpg"
+                  alt="KSDF trainer mentoring students at a classroom lab table"
+                  className={styles.mediaImg320}
+                />
+              </MotionReveal>
             </div>
           </div>
         </section>

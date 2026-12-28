@@ -22,7 +22,10 @@ export function HqOverviewTab({
         </p>
         <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem", flexWrap: "wrap" }}>
           <button type="button" className={styles.btnAccent} onClick={() => onNavigate("branches")}>
-            View Branches &amp; Students →
+            <span>View Branches &amp; Students</span>
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
+              arrow_forward
+            </span>
           </button>
           <button type="button" className={styles.btnGhostLight} onClick={() => onNavigate("courses")}>
             Manage Courses

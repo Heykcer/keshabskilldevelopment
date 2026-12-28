@@ -30,7 +30,10 @@ export function BranchTodayTab({
         <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem", flexWrap: "wrap" }}>
           {allowedTabs.includes("admissions") && (
             <button type="button" className={styles.btnAccent} onClick={() => onNavigate("admissions")}>
-              Admissions Queue →
+              <span>Admissions Queue</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
+                arrow_forward
+              </span>
             </button>
           )}
           {allowedTabs.includes("classroom") && (
