@@ -1,4 +1,4 @@
-import { getPublishedCourseBySlug } from "@/controllers/publicController";
+import { getPublishedCourseBySlug } from "@/server/controllers/publicController";
 
 export async function GET(
   _req: Request,

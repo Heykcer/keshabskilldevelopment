@@ -15,6 +15,7 @@ interface EmployeeRow {
 export function HqWorkforceTab({ apiBase }: { apiBase: string }) {
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState("hq_academics");
   const [message, setMessage] = useState("");
 
@@ -43,7 +44,11 @@ export function HqWorkforceTab({ apiBase }: { apiBase: string }) {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, role }),
+      body: JSON.stringify({
+        email,
+        role,
+        ...(password.trim() ? { password: password.trim() } : {}),
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -51,6 +56,7 @@ export function HqWorkforceTab({ apiBase }: { apiBase: string }) {
       return;
     }
     setEmail("");
+    setPassword("");
     setMessage("Employee assignment created and audited.");
     load();
   }
@@ -93,6 +99,22 @@ export function HqWorkforceTab({ apiBase }: { apiBase: string }) {
               className={styles.input}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div style={{ display: "grid", gap: "0.35rem" }}>
+            <label htmlFor="wf-staff-password" className={styles.muted} style={{ fontWeight: 600 }}>
+              Initial / Reset Password (8+ chars, optional for existing users)
+            </label>
+            <input
+              id="wf-staff-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              placeholder="Set password for new user or reset"
+              className={styles.input}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </div>
           <div style={{ display: "grid", gap: "0.35rem" }}>

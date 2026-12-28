@@ -1,7 +1,14 @@
 import Link from "next/link";
+import type { CmsPageContent } from "@/lib/cmsSchema";
 import styles from "./homepage.module.css";
 
-export function HeroSection() {
+export function HeroSection({ cms }: { cms?: CmsPageContent }) {
+  const kicker = cms?.heroKicker ?? "Where Potential Becomes Possibility";
+  const lead =
+    cms?.heroLead ??
+    "Build practical expertise, discover new opportunities and take your first step towards a meaningful career.";
+  const primaryLabel = cms?.primaryCtaLabel || "Explore Courses";
+  const secondaryLabel = cms?.secondaryCtaLabel || "Apply for Admission";
   return (
     <section className={styles.hero}>
       {/* Layer 1: Uploaded Hero Banner Artwork (Desktop + Mobile art direction) */}
@@ -24,25 +31,42 @@ export function HeroSection() {
       <div className={styles.heroTypography}>
         <div className={styles.heroStack}>
           <p className={`${styles.heroKicker} ${styles.heroKickerAnim}`}>
-            Where Potential Becomes Possibility
+            {kicker}
           </p>
 
           <h1 className={`${styles.heroTitle} ${styles.heroTitleAnim}`}>
-            Your Skills.
-            <br />
-            <span className={styles.heroTitleSaffron}>Your Future.</span>
-            <br />
-            Your Possibilities.
+            {cms ? (
+              <>
+                {cms.heroTitle}
+                {cms.heroHighlight ? (
+                  <>
+                    <br />
+                    <span className={styles.heroTitleSaffron}>
+                      {cms.heroHighlight}
+                    </span>
+                  </>
+                ) : null}
+                <br />
+                Your Possibilities.
+              </>
+            ) : (
+              <>
+                Your Skills.
+                <br />
+                <span className={styles.heroTitleSaffron}>Your Future.</span>
+                <br />
+                Your Possibilities.
+              </>
+            )}
           </h1>
 
           <p className={`${styles.heroLead} ${styles.heroLeadAnim}`}>
-            Build practical expertise, discover new opportunities and take your
-            first step towards a meaningful career.
+            {lead}
           </p>
 
           <div className={`${styles.heroActions} ${styles.heroActionsAnim}`}>
             <Link href="/courses" className={styles.heroBtnPrimary}>
-              <span>Explore Courses</span>
+              <span>{primaryLabel}</span>
               <span
                 className={`material-symbols-outlined ${styles.arrowIcon}`}
                 style={{ fontSize: 20 }}
@@ -53,7 +77,7 @@ export function HeroSection() {
             </Link>
 
             <Link href="/inquire" className={styles.heroBtnSecondary}>
-              <span className={styles.heroBtnTextDesktop}>Apply for Admission</span>
+              <span className={styles.heroBtnTextDesktop}>{secondaryLabel}</span>
               <span className={styles.heroBtnTextMobile}>Apply Now</span>
             </Link>
           </div>

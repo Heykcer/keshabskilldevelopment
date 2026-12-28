@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { MotionReveal } from "./MotionReveal";
+import type { CmsPageContent } from "@/lib/cmsSchema";
 import styles from "./homepage.module.css";
 
-export function PartnerSection() {
+export function PartnerSection({ cms }: { cms?: CmsPageContent }) {
+  const lead =
+    cms?.bannerLead ||
+    "Take the first step towards building your practical knowledge, confidence, and career with Keshab Skill Development Foundation.";
   return (
     <section className={styles.ctaSection}>
       <div className={styles.container}>
@@ -22,8 +26,7 @@ export function PartnerSection() {
               className={styles.bodyLg}
               style={{ color: "#dbe1ff", maxWidth: 576 }}
             >
-              Take the first step towards building your practical knowledge,
-              confidence, and career with Keshab Skill Development Foundation.
+              {lead}
             </p>
             <div className={styles.ctaActions}>
               <Link href="/inquire" className={styles.ctaBtnPrimary}>
