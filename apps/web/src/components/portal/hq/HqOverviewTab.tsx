@@ -1,14 +1,21 @@
 import styles from "../portal.module.css";
 
+export interface HqOverviewStats {
+  enrolled_students: number;
+  open_leads: number;
+  valid_certificates: number;
+  total_audit_events: number;
+}
+
 export function HqOverviewTab({
   coursesCount,
   branchesCount,
-  auditCount,
+  stats,
   onNavigate,
 }: {
   coursesCount: number;
   branchesCount: number;
-  auditCount: number;
+  stats: HqOverviewStats;
   onNavigate: (tab: string) => void;
 }) {
   return (
@@ -17,17 +24,37 @@ export function HqOverviewTab({
         <span className={styles.heroBadge}>Head Office · Governance</span>
         <h2 className={styles.heroTitle}>KSDF Central Operations</h2>
         <p className={styles.heroDesc}>
-          Govern curriculum editions, monitor authorized branches and their
-          enrolled students, issue QR-verified credentials, and review audit logs.
+          Create courses and assign them to authorized branches, manage center
+          status and admissions, inspect enrolled student records, issue
+          verified credentials, and review audit logs.
         </p>
-        <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem", flexWrap: "wrap" }}>
-          <button type="button" className={styles.btnAccent} onClick={() => onNavigate("branches")}>
-            <span>View Branches &amp; Students</span>
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
+        <div
+          style={{
+            display: "flex",
+            gap: "0.75rem",
+            marginTop: "1.25rem",
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            type="button"
+            className={styles.btnAccent}
+            onClick={() => onNavigate("branches")}
+          >
+            <span>Branches &amp; Students</span>
+            <span
+              className="material-symbols-outlined"
+              style={{ fontSize: 18 }}
+              aria-hidden="true"
+            >
               arrow_forward
             </span>
           </button>
-          <button type="button" className={styles.btnGhostLight} onClick={() => onNavigate("courses")}>
+          <button
+            type="button"
+            className={styles.btnGhostLight}
+            onClick={() => onNavigate("courses")}
+          >
             Manage Courses
           </button>
         </div>
@@ -39,12 +66,24 @@ export function HqOverviewTab({
           <div className={styles.kpiValue}>{coursesCount}</div>
         </div>
         <div className={styles.kpiCard}>
-          <div className={styles.kpiLabel}>Authorized Branches</div>
+          <div className={styles.kpiLabel}>Branches</div>
           <div className={styles.kpiValue}>{branchesCount}</div>
         </div>
         <div className={styles.kpiCard}>
-          <div className={styles.kpiLabel}>Recent Audit Events</div>
-          <div className={styles.kpiValue}>{auditCount}</div>
+          <div className={styles.kpiLabel}>Enrolled Students</div>
+          <div className={styles.kpiValue}>{stats.enrolled_students}</div>
+        </div>
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiLabel}>Open Leads</div>
+          <div className={styles.kpiValue}>{stats.open_leads}</div>
+        </div>
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiLabel}>Issued Certificates</div>
+          <div className={styles.kpiValue}>{stats.valid_certificates}</div>
+        </div>
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiLabel}>Audit Events</div>
+          <div className={styles.kpiValue}>{stats.total_audit_events}</div>
         </div>
       </div>
     </div>
