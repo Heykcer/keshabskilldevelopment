@@ -37,8 +37,7 @@ export default function VerifyPage() {
     setError(null);
 
     try {
-      const apiBase =
-        process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+      const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "";
       const res = await fetch(
         `${apiBase}/api/v1/public/verify/${encodeURIComponent(trimmed)}`
       );
@@ -115,19 +114,31 @@ export default function VerifyPage() {
                 </p>
               )}
 
-              {checked && certificate && (
+              {checked && certificate && (() => {
+                const statusLower = (certificate.status ?? "valid").toLowerCase();
+                const isRevoked = statusLower === "revoked";
+                const isReplaced = statusLower === "replaced";
+                const bg = isRevoked ? "#fef2f2" : isReplaced ? "#fffbeb" : "#ecfdf5";
+                const border = isRevoked ? "#fecaca" : isReplaced ? "#fde68a" : "#a7f3d0";
+                const color = isRevoked ? "#991b1b" : isReplaced ? "#92400e" : "#065f46";
+                const heading = isRevoked
+                  ? "Certificate Revoked"
+                  : isReplaced
+                    ? "Certificate Replaced"
+                    : "Certificate Verified";
+                return (
                 <div
                   style={{
                     marginTop: "1rem",
                     padding: "1rem",
                     borderRadius: "8px",
-                    backgroundColor: "#ecfdf5",
-                    border: "1px solid #a7f3d0",
-                    color: "#065f46",
+                    backgroundColor: bg,
+                    border: `1px solid ${border}`,
+                    color,
                   }}
                 >
                   <p style={{ fontWeight: 700, marginBottom: "0.5rem" }}>
-                    Certificate Verified
+                    {heading}
                   </p>
                   <dl style={{ display: "grid", gap: "0.35rem", margin: 0 }}>
                     <div>
@@ -166,7 +177,8 @@ export default function VerifyPage() {
                     )}
                   </dl>
                 </div>
-              )}
+                );
+              })()}
 
               {checked && !certificate && (
                 <p style={{ marginTop: "0.75rem", color: "#0f2744" }}>

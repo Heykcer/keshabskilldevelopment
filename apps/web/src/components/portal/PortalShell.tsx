@@ -21,6 +21,8 @@ interface PortalShellProps {
   onNavSelect?: (href: string) => void;
   rightRail?: ReactNode;
   mobileBarItems?: NavItem[];
+  showPortalSwitcher?: boolean;
+  headerExtra?: ReactNode;
   children: ReactNode;
 }
 
@@ -39,6 +41,8 @@ function getNavIcon(href: string): string {
   if (key === "exams") return "quiz";
   if (key === "results") return "analytics";
   if (key === "certificates" || key === "credentials") return "verified";
+  if (key === "profile") return "person";
+  if (key === "notifications") return "notifications";
   if (key === "help") return "help";
   if (key === "crm") return "groups";
   if (key === "staff" || key === "workforce") return "badge";
@@ -57,6 +61,8 @@ export function PortalShell({
   onNavSelect,
   rightRail,
   mobileBarItems,
+  showPortalSwitcher = true,
+  headerExtra,
   children,
 }: PortalShellProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -191,33 +197,36 @@ export function PortalShell({
             <p className={styles.pageSubtitle}>{subtitle}</p>
           </div>
 
-          {role === "hq" ? (
-            <span className={`${styles.badge} ${styles.badgeSaffron}`}>
-              HQ Isolated Session
-            </span>
-          ) : (
-            <div className={styles.portalSwitcher} aria-label="Role switcher">
-              <span className={styles.switchLabel}>Portal</span>
-              {PORTAL_SWITCHES.map((item) => (
-                <Link
-                  key={item.role}
-                  href={item.href}
-                  className={`${styles.switchPill} ${
-                    item.role === role ? styles.switchPillActive : ""
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            {headerExtra}
+            {role === "hq" ? (
+              <span className={`${styles.badge} ${styles.badgeSaffron}`}>
+                HQ Isolated Session
+              </span>
+            ) : showPortalSwitcher ? (
+              <div className={styles.portalSwitcher} aria-label="Role switcher">
+                <span className={styles.switchLabel}>Portal</span>
+                {PORTAL_SWITCHES.map((item) => (
+                  <Link
+                    key={item.role}
+                    href={item.href}
+                    className={`${styles.switchPill} ${
+                      item.role === role ? styles.switchPillActive : ""
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </header>
 
         <main className={styles.content}>
           {rightRail ? (
             <div className={styles.contentGrid}>
               <div>{children}</div>
-              <aside className={styles.rightRail}>{rightRail}</aside>
+              <aside className={styles.rightRail} aria-label="Upcoming dates and notices">{rightRail}</aside>
             </div>
           ) : (
             children

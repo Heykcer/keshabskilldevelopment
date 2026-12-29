@@ -1,9 +1,13 @@
 import crypto from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
+import { NextResponse } from "next/server";
+import { QueryTypes } from "sequelize";
+import { getSequelize } from "@/server/db/sequelize";
 
 export interface AuthUser {
   id: string;
   email: string;
+  jti?: string;
 }
 
 export const PORTAL_COOKIE_NAME = "ksdf_access_token";
@@ -27,6 +31,10 @@ export function verifyPassword(storedHash: string, password: string): boolean {
   );
 }
 
+export function hashToken(rawToken: string): string {
+  return crypto.createHash("sha256").update(rawToken).digest("hex");
+}
+
 function getJwtSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
@@ -35,14 +43,18 @@ function getJwtSecret(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-export async function signAccessToken(user: AuthUser): Promise<string> {
-  return new SignJWT({ email: user.email, type: "access", scope: "portal" })
+export async function signAccessToken(
+  user: AuthUser,
+  jti?: string
+): Promise<string> {
+  const jwt = new SignJWT({ email: user.email, type: "access", scope: "portal" })
     .setProtectedHeader({ alg: "HS256" })
     .setAudience("ksdf-portal")
     .setSubject(user.id)
     .setIssuedAt()
-    .setExpirationTime("15m")
-    .sign(getJwtSecret());
+    .setExpirationTime("15m");
+  if (jti) jwt.setJti(jti);
+  return jwt.sign(getJwtSecret());
 }
 
 export async function signHqAccessToken(user: AuthUser): Promise<string> {
@@ -53,6 +65,53 @@ export async function signHqAccessToken(user: AuthUser): Promise<string> {
     .setIssuedAt()
     .setExpirationTime("30m")
     .sign(getJwtSecret());
+}
+
+export async function createPortalSession(
+  accountId: string,
+  jti: string,
+  ttlSeconds: number
+): Promise<void> {
+  const sequelize = getSequelize();
+  const refreshHash = hashToken(crypto.randomBytes(32).toString("hex"));
+  await sequelize.query(
+    `INSERT INTO auth_sessions (account_id, jti, refresh_hash, expires_at)
+     VALUES (:accountId, :jti, :refreshHash, now() + (:ttl || ' seconds')::interval)`,
+    {
+      replacements: {
+        accountId,
+        jti,
+        refreshHash,
+        ttl: String(ttlSeconds),
+      },
+    }
+  );
+}
+
+export async function revokePortalSessionByJti(jti: string): Promise<void> {
+  const sequelize = getSequelize();
+  await sequelize
+    .query(
+      `UPDATE auth_sessions
+       SET revoked_at = now()
+       WHERE jti = :jti AND revoked_at IS NULL`,
+      { replacements: { jti } }
+    )
+    .catch(() => {});
+}
+
+export async function revokeAllAccountSessions(
+  accountId: string
+): Promise<void> {
+  const sequelize = getSequelize();
+  await sequelize
+    .query(
+      `UPDATE auth_sessions
+       SET revoked_at = now()
+       WHERE account_id = :accountId AND revoked_at IS NULL`,
+      { replacements: { accountId } }
+    )
+    .catch(() => {});
 }
 
 function extractCookie(
@@ -84,18 +143,99 @@ export async function getAuthUser(req: Request): Promise<AuthUser | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecret(), {
       algorithms: ["HS256"],
+      audience: "ksdf-portal",
     });
     if (
       payload.type !== "access" ||
+      payload.scope !== "portal" ||
       typeof payload.sub !== "string" ||
       typeof payload.email !== "string"
     ) {
       return null;
     }
-    return { id: payload.sub, email: payload.email };
+
+    const jti = typeof payload.jti === "string" ? payload.jti : undefined;
+    const sequelize = getSequelize();
+
+    // Verify account is still active and session (if tracked via jti) is not revoked
+    const rows = await sequelize.query<{ status: string; revoked_at: string | null }>(
+      `SELECT a.status, s.revoked_at
+       FROM accounts a
+       LEFT JOIN auth_sessions s ON s.jti = :jti AND s.account_id = a.id
+       WHERE a.id = :accountId
+       LIMIT 1`,
+      {
+        type: QueryTypes.SELECT,
+        replacements: {
+          accountId: payload.sub,
+          jti: jti ?? null,
+        },
+      }
+    );
+
+    if (rows.length === 0 || rows[0].status !== "active") {
+      return null;
+    }
+    if (jti && rows[0].revoked_at !== null) {
+      return null;
+    }
+    if (jti) {
+      // Ensure tracked session exists and hasn't been revoked
+      const sessRows = await sequelize.query<{ id: string }>(
+        `SELECT id FROM auth_sessions
+         WHERE jti = :jti AND account_id = :accountId AND revoked_at IS NULL AND expires_at > now()
+         LIMIT 1`,
+        {
+          type: QueryTypes.SELECT,
+          replacements: { jti, accountId: payload.sub },
+        }
+      );
+      if (sessRows.length === 0) return null;
+    }
+
+    return { id: payload.sub, email: payload.email, jti };
   } catch {
     return null;
   }
+}
+
+export async function requireStudentRole(
+  req: Request
+): Promise<
+  | { ok: true; user: AuthUser; roles: string[] }
+  | { ok: false; response: NextResponse }
+> {
+  const user = await getAuthUser(req);
+  if (!user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+
+  const sequelize = getSequelize();
+  const rows = await sequelize.query<{ role: string }>(
+    `SELECT role
+     FROM memberships
+     WHERE account_id = :accountId
+       AND active = true
+       AND (valid_from IS NULL OR valid_from <= now())
+       AND (valid_until IS NULL OR valid_until >= now())`,
+    { type: QueryTypes.SELECT, replacements: { accountId: user.id } }
+  );
+
+  const roles = rows.map((r) => r.role);
+  if (!roles.includes("student")) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Forbidden: student access required." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { ok: true, user, roles };
 }
 
 export async function getHqAuthUser(req: Request): Promise<AuthUser | null> {
