@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { QueryTypes } from "sequelize";
 import { isValidCmsSlug } from "@/lib/cmsSchema";
 import { getPublishedCmsPage } from "@/server/cms/queries";
 import { initModels } from "@/server/db/models";
+import { getSequelize } from "@/server/db/sequelize";
 
 export async function listPublishedCourses() {
   try {
@@ -74,4 +76,73 @@ export async function getPublicCmsPageBySlug(slug: string) {
 
   const content = await getPublishedCmsPage(slug);
   return NextResponse.json({ slug, content });
+}
+
+export async function verifyCertificateByCode(code: string) {
+  const cleanCode = code.trim().toUpperCase();
+  if (!cleanCode || cleanCode.length > 64) {
+    return NextResponse.json(
+      { error: "Invalid verification code." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const sequelize = getSequelize();
+    const rows = await sequelize.query<{
+      verification_code: string;
+      award_type: string;
+      status: string;
+      issued_at: string;
+      revoked_reason: string | null;
+      student_number: string | null;
+      course_title: string;
+      branch_name: string;
+    }>(
+      `SELECT cert.verification_code,
+              cert.award_type,
+              cert.status,
+              cert.issued_at,
+              cert.revoked_reason,
+              a.student_number,
+              c.title AS course_title,
+              b.name AS branch_name
+       FROM certificates cert
+       JOIN enrollments e ON e.id = cert.enrollment
+       JOIN registrations r ON r.id = e.registration_id
+       JOIN accounts a ON a.id = r.account_id
+       JOIN courses c ON c.id = e.course_id
+       JOIN branches b ON b.id = e.branch_id
+       WHERE upper(cert.verification_code) = $1
+       LIMIT 1`,
+      { bind: [cleanCode], type: QueryTypes.SELECT }
+    );
+
+    if (rows.length === 0) {
+      return NextResponse.json(
+        { error: "Certificate not found." },
+        { status: 404 }
+      );
+    }
+
+    const cert = rows[0];
+    return NextResponse.json({
+      certificate: {
+        code: cert.verification_code,
+        awardType: cert.award_type,
+        recipientName: cert.student_number ?? "Verified KSDF Learner",
+        courseTitle: cert.course_title,
+        branchName: cert.branch_name,
+        issuedAt: cert.issued_at,
+        status: cert.status,
+        revokedReason: cert.revoked_reason,
+      },
+    });
+  } catch (err) {
+    console.error("Failed to verify certificate:", err);
+    return NextResponse.json(
+      { error: "Unable to verify certificate right now." },
+      { status: 500 }
+    );
+  }
 }

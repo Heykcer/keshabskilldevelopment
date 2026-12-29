@@ -1,5 +1,5 @@
-import { getStudentDashboard } from "@/server/controllers/dashboardController";
+import { getStudentDashboardData } from "@/server/controllers/studentController";
 
 export async function GET(req: Request) {
-  return getStudentDashboard(req);
+  return getStudentDashboardData(req);
 }

@@ -128,35 +128,52 @@ export async function getBranchDashboard(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { Membership, Branch } = initModels();
-  const memberships = await Membership.findAll({
-    where: { account_id: user.id, active: true },
-    attributes: ["role", "branch_id"],
-    raw: true,
-  });
-
-  const hasBranchAccess = memberships.some((m) =>
-    [
-      "branch_admin",
-      "branch_manager",
-      "counselor",
-      "coordinator",
-      "teacher",
-      "instructor",
-      "hq_admin",
-      "admin",
-    ].includes(m.role)
+  const sequelize = getSequelize();
+  const { Branch } = initModels();
+  const memberships = await sequelize.query<{
+    role: string;
+    branch_id: string | null;
+  }>(
+    `SELECT role, branch_id
+     FROM memberships
+     WHERE account_id = :accountId
+       AND active = true
+       AND (valid_from IS NULL OR valid_from <= now())
+       AND (valid_until IS NULL OR valid_until >= now())`,
+    { type: QueryTypes.SELECT, replacements: { accountId: user.id } }
   );
-  if (!hasBranchAccess) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const branchRoleSet = new Set([
+    "branch_admin",
+    "branch_manager",
+    "counselor",
+    "coordinator",
+    "teacher",
+    "instructor",
+    "hq_admin",
+    "admin",
+  ]);
+  const branchMemberships = memberships.filter((m) => branchRoleSet.has(m.role));
+  if (branchMemberships.length === 0) {
+    return NextResponse.json(
+      { error: "Forbidden: branch staff access required." },
+      { status: 403 }
+    );
   }
 
-  const isGlobal = memberships.some((m) =>
+  const isGlobal = branchMemberships.some((m) =>
     ["hq_admin", "admin"].includes(m.role)
   );
-  const allowedBranchIds = memberships
+  const allowedBranchIds = branchMemberships
     .map((m) => m.branch_id)
     .filter((id): id is string => Boolean(id));
+
+  if (!isGlobal && allowedBranchIds.length === 0) {
+    return NextResponse.json(
+      { error: "Forbidden: no active branch assignment found." },
+      { status: 403 }
+    );
+  }
 
   const branches = isGlobal
     ? await Branch.findAll({
@@ -164,40 +181,53 @@ export async function getBranchDashboard(req: Request) {
         order: [["name", "ASC"]],
         raw: true,
       })
-    : allowedBranchIds.length > 0
-      ? await Branch.findAll({
-          where: { id: allowedBranchIds },
-          attributes: ["id", "code", "name", "active", "admission_enabled"],
-          order: [["name", "ASC"]],
-          raw: true,
-        })
-      : [];
+    : await Branch.findAll({
+        where: { id: allowedBranchIds },
+        attributes: ["id", "code", "name", "active", "admission_enabled"],
+        order: [["name", "ASC"]],
+        raw: true,
+      });
 
-  const sequelize = getSequelize();
+  const branchWhere = isGlobal
+    ? ""
+    : "WHERE b.branch_id = ANY(:branchIds::uuid[])";
+  const regBranchFilter = isGlobal
+    ? ""
+    : "AND r.branch_id = ANY(:branchIds::uuid[])";
+
   const [batches, pendingRegistrations] = await Promise.all([
     sequelize
       .query(
-        `SELECT b.id, b.branch_id, b.capacity, c.title AS course_title,
+        `SELECT b.id, b.branch_id, b.course_id, b.capacity, b.active, c.title AS course_title,
                 CASE WHEN b.active THEN 'active' ELSE 'inactive' END AS status
          FROM batches b
          LEFT JOIN courses c ON c.id = b.course_id
+         ${branchWhere}
          ORDER BY b.created_at DESC
          LIMIT 50`,
-        { type: QueryTypes.SELECT }
+        {
+          type: QueryTypes.SELECT,
+          replacements: { branchIds: allowedBranchIds },
+        }
       )
       .catch(() => []),
     sequelize
       .query(
-        `SELECT r.id, r.status, a.email AS student_email, c.title AS course_title,
-                b.name AS branch_name, r.branch_id
+        `SELECT r.id, r.reference_no, r.course_id, r.status, r.remarks,
+                a.email AS student_email, a.full_name AS student_name,
+                c.title AS course_title, b.name AS branch_name, r.branch_id
          FROM registrations r
          LEFT JOIN accounts a ON a.id = r.account_id
          LEFT JOIN courses c ON c.id = r.course_id
          LEFT JOIN branches b ON b.id = r.branch_id
-         WHERE r.status IN ('submitted', 'pending', 'under_review')
+         WHERE r.status IN ('submitted', 'pending', 'under_review', 'waitlisted', 'approved')
+         ${regBranchFilter}
          ORDER BY r.created_at DESC
          LIMIT 50`,
-        { type: QueryTypes.SELECT }
+        {
+          type: QueryTypes.SELECT,
+          replacements: { branchIds: allowedBranchIds },
+        }
       )
       .catch(() => []),
   ]);
@@ -217,10 +247,77 @@ export async function getStudentDashboard(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  return NextResponse.json({
-    user,
-    applications: [],
-    enrollments: [],
-    notices: [],
-  });
+  const sequelize = getSequelize();
+  try {
+    const [registrations, enrollments, notices] = await Promise.all([
+      sequelize.query(
+        `SELECT r.id,
+                c.title AS course_title,
+                b.name AS branch_name,
+                r.status,
+                r.created_at
+         FROM registrations r
+         JOIN courses c ON c.id = r.course_id
+         JOIN branches b ON b.id = r.branch_id
+         WHERE r.account_id = $1
+         ORDER BY r.created_at DESC`,
+        { bind: [user.id], type: QueryTypes.SELECT }
+      ),
+      sequelize.query(
+        `SELECT e.id,
+                c.title AS course_title,
+                b.name AS branch_name,
+                p.batch_id,
+                e.created_at AS enrolled_at
+         FROM enrollments e
+         JOIN registrations r ON r.id = e.registration_id
+         JOIN courses c ON c.id = e.course_id
+         JOIN branches b ON b.id = e.branch_id
+         LEFT JOIN LATERAL (
+           SELECT batch_id
+           FROM placements
+           WHERE enrollment_id = e.id AND active = true
+           ORDER BY created_at DESC
+           LIMIT 1
+         ) p ON true
+         WHERE r.account_id = $1
+         ORDER BY e.created_at DESC`,
+        { bind: [user.id], type: QueryTypes.SELECT }
+      ),
+      sequelize
+        .query(
+          `SELECT n.id, n.scope, n.title, n.body, n.published_at
+           FROM notices n
+           WHERE n.scope = 'global'
+              OR (
+                n.scope = 'branch'
+                AND n.branch_id IN (
+                  SELECT branch_id FROM registrations WHERE account_id = $1
+                  UNION
+                  SELECT e.branch_id
+                  FROM enrollments e
+                  JOIN registrations r ON r.id = e.registration_id
+                  WHERE r.account_id = $1
+                )
+              )
+           ORDER BY n.published_at DESC
+           LIMIT 10`,
+          { bind: [user.id], type: QueryTypes.SELECT }
+        )
+        .catch(() => []),
+    ]);
+
+    return NextResponse.json({
+      user,
+      registrations,
+      enrollments,
+      notices,
+    });
+  } catch (err) {
+    console.error("Failed to fetch student dashboard:", err);
+    return NextResponse.json(
+      { error: "Unable to load student dashboard right now." },
+      { status: 500 }
+    );
+  }
 }

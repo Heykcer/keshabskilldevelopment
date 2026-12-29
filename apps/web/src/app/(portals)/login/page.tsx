@@ -70,6 +70,21 @@ export default function LoginPage() {
       } & AuthAccount;
 
       const resolvedAccount: AuthAccount = meData.user ?? meData.data ?? meData;
+      const roles = Array.isArray(resolvedAccount.roles)
+        ? resolvedAccount.roles
+        : [];
+      const hasStudent = roles.includes("student");
+      const hasBranch = roles.some((r) =>
+        ["branch_admin", "branch_manager", "counselor", "coordinator", "teacher", "instructor", "hq_admin", "admin"].includes(r)
+      );
+      if (hasStudent && !hasBranch) {
+        window.location.replace("/student");
+        return;
+      }
+      if (hasBranch && !hasStudent) {
+        window.location.replace("/branch");
+        return;
+      }
       setAccount(resolvedAccount);
     } catch (err) {
       setError(
@@ -239,29 +254,36 @@ export default function LoginPage() {
                 </div>
 
                 <div className={styles.portalLinksGrid}>
-                  <Link href="/student" className={styles.portalJumpBtn}>
-                    <span>Open Student Portal</span>
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: 18 }}
-                      aria-hidden="true"
+                  {Array.isArray(account.roles) && account.roles.includes("student") && (
+                    <Link href="/student" className={styles.portalJumpBtn}>
+                      <span>Open Student Portal</span>
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: 18 }}
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    </Link>
+                  )}
+                  {Array.isArray(account.roles) &&
+                    account.roles.some((r) =>
+                      ["branch_admin", "branch_manager", "counselor", "coordinator", "teacher", "instructor", "hq_admin", "admin"].includes(r)
+                    ) && (
+                    <Link
+                      href="/branch"
+                      className={`${styles.portalJumpBtn} ${styles.portalJumpBtnSecondary}`}
                     >
-                      arrow_forward
-                    </span>
-                  </Link>
-                  <Link
-                    href="/branch"
-                    className={`${styles.portalJumpBtn} ${styles.portalJumpBtnSecondary}`}
-                  >
-                    <span>Open Branch Portal</span>
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: 18 }}
-                      aria-hidden="true"
-                    >
-                      arrow_forward
-                    </span>
-                  </Link>
+                      <span>Open Branch Portal</span>
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: 18 }}
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    </Link>
+                  )}
                 </div>
 
                 <button
@@ -374,7 +396,9 @@ export default function LoginPage() {
                 </form>
 
                 <p className={styles.helpNote}>
-                  <span>New learner looking to enroll?</span>
+                  <Link href="/forgot-password" className={styles.helpLink}>
+                    Forgot password?
+                  </Link>
                   <Link href="/inquire" className={styles.helpLink}>
                     Admission Enquiry →
                   </Link>
